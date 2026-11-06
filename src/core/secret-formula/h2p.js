@@ -369,9 +369,9 @@ the 3rd Dimension ${formatX(2)}, and all other Dimensions are unaffected.
     }, {
       name: "Antimatter Galaxies",
       info: () => `
-Purchasing an Antimatter Galaxy will reset your game back to the point where only ${formatInt(4)} Dimensions are
-available, but will increase the effect of your Tickspeed Upgrades by +${format(0.02, 0, 2)} for your first two
-Galaxies. As you get more Galaxies, the multiplier will continue becoming stronger and stronger.
+Purchasing an Antimatter Galaxy normally resets your Antimatter Dimensions, Tickspeed Upgrades, and Dimension Boosts.
+Later rewards can reduce what is reset. Each Galaxy makes your Tickspeed Upgrades more effective, and other upgrades
+can strengthen your Galaxies.
 <br>
 <br>
 Though it will have very little impact for the first few Tickspeed purchases,
