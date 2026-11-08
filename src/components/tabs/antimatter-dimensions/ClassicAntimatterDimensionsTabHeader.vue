@@ -20,7 +20,7 @@ export default {
   computed: {
     sacrificeTooltip() {
       if (this.isFullyAutomated) {
-        return "Sacrifice Autobuyer is enabled and Achievement 118 is unlocked and active";
+        return "Sacrifice Autobuyer is enabled and Achievement 127 is unlocked and active";
       }
       return `Boosts 8th Antimatter Dimension by ${formatX(this.sacrificeBoost, 2, 2)}`;
     },
@@ -32,7 +32,7 @@ export default {
       this.isIC11Running = InfinityChallenge(11).isRunning;
       if (!isSacrificeUnlocked) return;
       this.isSacrificeAffordable = Sacrifice.canSacrifice;
-      this.isFullyAutomated = Autobuyer.sacrifice.isActive && Achievement(127).isEffectActive &&
+      this.isFullyAutomated = Autobuyer.sacrifice.canTick && Achievement(127).canBeApplied &&
       (this.isSacrificeAffordable || Sacrifice.nextBoost.lte(1));
       this.currentSacrifice.copyFrom(Sacrifice.totalBoost);
       this.sacrificeBoost.copyFrom(Sacrifice.nextBoost);
@@ -60,10 +60,10 @@ export default {
       }"
       @click="sacrifice"
     >
-      <span v-if="isSacrificeAffordable">Dimensional Sacrifice ({{ formatX(sacrificeBoost, 2, 2) }})</span>
-      <span v-else-if="isFullyAutomated">
-        Dimensional Sacrifice is Automated (Achievement 118)
+      <span v-if="isFullyAutomated">
+        Dimensional Sacrifice is Automated Every Tick (Achievement 127)
       </span>
+      <span v-else-if="isSacrificeAffordable">Dimensional Sacrifice ({{ formatX(sacrificeBoost, 2, 2) }})</span>
       <span v-else>Dimensional Sacrifice Disabled ({{ disabledCondition }})</span>
     </PrimaryButton>
     <PrimaryButton

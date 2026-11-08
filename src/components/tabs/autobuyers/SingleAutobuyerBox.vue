@@ -55,7 +55,7 @@ export default {
         v-if="isHiddenSacrifice"
         class="c-autobuyer-box__small-text"
       >
-        Automatic (Achievement 118)
+        Every tick when enabled (Achievement 127)
       </b>
       <span
         v-else-if="autobuyer.hasInput"
