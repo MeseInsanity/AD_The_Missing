@@ -14,6 +14,8 @@ export default {
     total: new Decimal(),
     nextGain: new Decimal(),
     canCondense: false,
+    unlocked: false,
+    requirement: Fragments.condensateRequirement,
     milestoneRows: condensateMilestoneRows,
     repeatMilestones: condensateRepeatMilestones,
   }),
@@ -23,6 +25,7 @@ export default {
       this.total.copyFrom(Fragments.totalCondensate);
       this.nextGain.copyFrom(Fragments.condensateGain);
       this.canCondense = Fragments.canCondense;
+      this.unlocked = Fragments.isCondensateUnlocked;
     },
     projectedTotal() {
       return this.total.add(this.nextGain);
@@ -64,11 +67,18 @@ export default {
 
 <template>
   <div class="l-condensate-tab">
-    <div class="c-condensate-tab__title">
+    <div
+      v-if="!unlocked"
+      class="c-condensate-tab__title"
+    >
+      Reach {{ format(requirement, 2, 2) }} Fragments to unlock Condensate and gain the Power of Eternity,
+      to compress your Eternity.
+    </div>
+    <div v-if="unlocked" class="c-condensate-tab__title">
       You have <span>{{ format(amount, 2, 2) }}</span> Condensate
       <small>({{ format(total, 2, 2) }} total)</small>
     </div>
-    <div class="c-condensate-milestones">
+    <div v-if="unlocked" class="c-condensate-milestones">
       <div class="c-condensate-milestones__title">
         Condensate Milestones
       </div>

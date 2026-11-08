@@ -227,4 +227,9 @@ export const tabNotifications = {
     // Always externally triggered when the persistent unlock is first set.
     condition: () => Fragments.isInfinityPowerDrainUnlocked,
   },
+  condensatePreview: {
+    id: 18,
+    tabsToHighLight: [{ parent: "fragments", tab: "condensate" }],
+    condition: () => Fragments.isCondensateTabAvailable && !Fragments.isCondensateUnlocked,
+  },
 };

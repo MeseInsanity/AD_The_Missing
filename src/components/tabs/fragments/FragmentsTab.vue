@@ -61,7 +61,8 @@ export default {
       ],
       selectedHoverMilestone: { requirement: 0.02, name: "Yield awakening" },
       selectedInfinityPowerMilestone: 0.2,
-      selectedThirdDrainMilestone: 0.4,
+      selectedThirdDrainMilestone: 0.25,
+      thirdDrainMilestones: [0.25, 0.65, 1],
     };
   },
   computed: {
@@ -213,10 +214,10 @@ export default {
       return Decimal.pow(2, exponent);
     },
     thirdDrainMilestoneTooltipText(requirement) {
-      if (requirement === 0.4) {
+      if (requirement === 0.65) {
         return "After Eternity, gain Banked Infinities equal to Drain progress divided by 20.";
       }
-      if (requirement === 0.75) return "Make the Eternity Point formula divisor better: 2880 → 2850.";
+      if (requirement === 0.25) return "Make the Eternity Point formula divisor better: 2880 → 2850.";
       return "You gain 1% of your Infinity Points gained on crunch each second.";
     },
     thirdDrainMilestoneRequirementText(requirement) {
@@ -224,8 +225,8 @@ export default {
       return `${formatPercents(requirement)} (${format(requiredFragments, 2, 2)} Fragments)`;
     },
     nextThirdDrainMilestone() {
-      if (this.thirdDrainFraction < 0.4) return 0.4;
-      if (this.thirdDrainFraction < 0.75) return 0.75;
+      if (this.thirdDrainFraction < 0.25) return 0.25;
+      if (this.thirdDrainFraction < 0.65) return 0.65;
       return 1;
     },
     nextThirdDrainCost() {
@@ -265,7 +266,7 @@ export default {
       const bar = this.$refs.thirdDrainBar;
       if (!bar) return;
       const mouseX = event.clientX - bar.getBoundingClientRect().x;
-      const closest = [0.4, 0.75, 1]
+      const closest = this.thirdDrainMilestones
         .map(requirement => ({
           requirement,
           distance: Math.abs(bar.clientLeft + requirement * bar.clientWidth - mouseX)
@@ -529,7 +530,7 @@ export default {
             Eternities gain: {{ formatX(eternityGainMultiplier, 2, 2) }}
           </div>
           <div
-            v-if="thirdDrainFraction >= 0.4"
+            v-if="thirdDrainFraction >= 0.65"
             class="c-fragment-drain__effect"
           >
             Banked Infinities Gain: {{ formatPercents(bankedInfinityFraction, 2) }}
@@ -549,7 +550,7 @@ export default {
               :style="{ width: `${thirdDrainFraction * 100}%` }"
             />
             <span
-              v-for="requirement in [0.4, 0.75, 1]"
+              v-for="requirement in thirdDrainMilestones"
               :key="requirement"
               class="c-fragment-drain__milestone-line"
               :class="{ 'c-fragment-drain__milestone-line--unlocked': thirdDrainFraction >= requirement }"

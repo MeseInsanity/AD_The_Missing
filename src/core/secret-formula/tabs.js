@@ -356,7 +356,7 @@ export const tabs = [
         name: "Condensate",
         symbol: "<i class='fas fa-compress-arrows-alt'></i>",
         component: "CondensateTab",
-        condition: () => Fragments.isCondensateUnlocked,
+        condition: () => Fragments.isCondensateTabAvailable,
         id: 1,
         hidable: true,
       }

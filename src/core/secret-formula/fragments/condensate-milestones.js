@@ -118,7 +118,7 @@ export const condensateMilestoneRows = [
       title: "Convergent Eternity",
       requirement: new Decimal(10000),
       isImplemented: true,
-      description: "Third Drain's 40% and 75% rewards use all Drain progress."
+      description: "Third Drain's 25% and 65% rewards use all Drain progress."
     },
     {
       id: "autoFragments",

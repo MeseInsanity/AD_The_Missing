@@ -16,10 +16,12 @@ export const Fragments = {
   infinityPowerDrainSpan: 4096,
   infinityPowerDrainStart: Decimal.pow(2, 2048),
   infinityPowerDrainTarget: Decimal.pow(2, 6144),
-  eternityDrainStart: Decimal.pow(2, 8192),
+  eternityDrainStart: DC.D1,
   eternityDrainTarget: Decimal.pow(2, 32768),
   infinityPowerDrainFirstMilestone: 0.2,
   infinityPowerDrainTickspeedMilestone: 0.55,
+  eternityDrainFormulaMilestone: 0.25,
+  eternityDrainBankedMilestone: 0.65,
   drainRate: 0.01,
   minimumDrainProgressPerSecond: 0.00001,
   baseFragmentGainMultiplier: DC.E4,
@@ -53,6 +55,15 @@ export const Fragments = {
   },
   get isCondensateUnlocked() {
     return this.condensate?.unlocked ?? false;
+  },
+  get isCondensateTabAvailable() {
+    return this.isCondensateUnlocked || (this.isInfinityPowerDrainComplete && PlayerProgress.eternityUnlocked());
+  },
+  checkForCondensateTabUnlock() {
+    if (this.isCondensateUnlocked || !this.isCondensateTabAvailable ||
+      TabNotification.condensatePreview.triggered) return;
+    GameUI.notify.infinity("Condensate is now available to explore!", 7000);
+    TabNotification.condensatePreview.tryTrigger();
   },
   get condensateAmount() {
     return this.condensate?.amount ?? DC.D0;
@@ -145,8 +156,7 @@ export const Fragments = {
     return this.eternityDrain?.fill ?? DC.D0;
   },
   get eternityDrainFraction() {
-    if (this.eternityDrainFill.lte(this.eternityDrainStart)) return 0;
-    return this.eternityDrainFill.log2().log2().sub(13).div(2).clamp(0, 1).toNumber();
+    return this.drainFractionAtFill(this.eternityDrain, this.eternityDrainFill);
   },
   get isThirdDrainActive() {
     return this.eternityDrain?.active ?? false;
@@ -165,7 +175,7 @@ export const Fragments = {
   get infinityGainMultiplier() {
     const progress = this.infinityPowerDrainFraction;
     if (progress < this.infinityPowerDrainFirstMilestone) return DC.D1;
-    return DC.D2.times(Decimal.pow(25, (progress - this.infinityPowerDrainFirstMilestone) /
+    return DC.D2.times(Decimal.pow(125, (progress - this.infinityPowerDrainFirstMilestone) /
       (1 - this.infinityPowerDrainFirstMilestone)));
   },
   get infinityDimensionTickspeedMultiplier() {
@@ -186,10 +196,10 @@ export const Fragments = {
     return this.hasCondensateMilestone("allDrainPower");
   },
   get eternityGainMultiplier() {
-    return new Decimal(1 + 49 * this.eternityDrainFraction);
+    return new Decimal(1 + 249 * this.eternityDrainFraction);
   },
   get bankedInfinityFraction() {
-    if (this.eternityDrainFraction < 0.4) return DC.D0;
+    if (this.eternityDrainFraction < this.eternityDrainBankedMilestone) return DC.D0;
     const progress = this.hasCondensateMilestone("allDrainEternity")
       ? this.totalDrainProgress
       : this.eternityDrainFraction;
@@ -199,7 +209,7 @@ export const Fragments = {
     const progress = this.hasCondensateMilestone("allDrainEternity")
       ? this.totalDrainProgress
       : this.eternityDrainFraction;
-    return progress >= 0.75 ? 30 : 0;
+    return progress >= this.eternityDrainFormulaMilestone ? 30 : 0;
   },
   get hasThirdDrainPassiveIP() {
     return this.isThirdDrainComplete;
@@ -241,7 +251,7 @@ export const Fragments = {
     if (drain === this.infinityPowerDrain) {
       return Decimal.pow(2, this.infinityPowerDrainStartExponent + this.infinityPowerDrainSpan * cappedFraction);
     }
-    return Decimal.pow(2, Decimal.pow(2, 13 + 2 * cappedFraction));
+    return Decimal.pow(2, 32768 * cappedFraction);
   },
   get decayDuration() {
     const interpolatedDuration = this.baseDecayDuration +
@@ -511,7 +521,9 @@ export const Fragments = {
       return fill.lte(this.infinityPowerDrainStart) ? 0 : fill.log2().sub(this.infinityPowerDrainStartExponent)
         .div(this.infinityPowerDrainSpan).clamp(0, 1).toNumber();
     }
-    return fill.lte(this.eternityDrainStart) ? 0 : fill.log2().log2().sub(13).div(2).clamp(0, 1).toNumber();
+    if (fill.lte(this.eternityDrainStart)) return 0;
+    // Round away floating-point noise so an exact milestone fill reaches its threshold.
+    return Math.round(fill.log2().div(32768).clamp(0, 1).toNumber() * 1e12) / 1e12;
   },
   gainAutoFragments(realDiff) {
     if (!this.hasCondensateMilestone("autoFragments")) return;
@@ -540,6 +552,7 @@ export const Fragments = {
 EventHub.logic.on(GAME_EVENT.GAME_TICK_AFTER, () => {
   Fragments.checkForDiscovery();
   Fragments.checkForInfinityPowerDrainUnlock();
+  Fragments.checkForCondensateTabUnlock();
 });
 
 EventHub.logic.on(GAME_EVENT.ETERNITY_RESET_BEFORE, () => {
