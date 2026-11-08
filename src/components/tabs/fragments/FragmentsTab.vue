@@ -122,7 +122,7 @@ export default {
       this.infinityPowerDrainFraction = Fragments.infinityPowerDrainFraction;
       this.infinityGainMultiplier.copyFrom(Fragments.infinityGainMultiplier);
       this.infinityDimensionTickspeedMultiplier.copyFrom(Fragments.infinityDimensionTickspeedMultiplier);
-      this.infinityDimensionBasePurchaseCap.copyFrom(InfinityDimensions.basePurchaseCap);
+      this.infinityDimensionBasePurchaseCap.copyFrom(InfinityDimensions.totalDimCapWithoutDrain);
       this.infinityDimensionPurchaseCap.copyFrom(InfinityDimensions.totalDimCap);
       this.isThirdDrainUnlocked = Fragments.isThirdDrainUnlocked;
       this.isThirdDrainActive = Fragments.isThirdDrainActive;

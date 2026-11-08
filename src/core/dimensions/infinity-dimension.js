@@ -499,6 +499,11 @@ export const InfinityDimensions = {
       .floor().times(Achievement(112).effectOrDefault(1)).floor();
   },
 
+  get totalDimCapWithoutDrain() {
+    return this.basePurchaseCap.add(this.capIncrease)
+      .floor().times(Achievement(112).effectOrDefault(1)).floor();
+  },
+
   canBuy() {
     return !EternityChallenge(2).isRunning &&
       !EternityChallenge(10).isRunning &&
