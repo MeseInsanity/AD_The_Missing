@@ -18,6 +18,7 @@ export const condensateRepeatMilestones = [
   {
     id: "condensationFormula",
     base: 5,
+    startsAtOne: true,
     title: "Condensation Theory",
     description: level => {
       // The divisor stops at 64, so this is always safe to render as a Number.
@@ -28,6 +29,7 @@ export const condensateRepeatMilestones = [
   {
     id: "rgScalingStart",
     base: 16,
+    startsAtOne: true,
     title: "Galactic Threshold",
     description: level => `Replicanti Galaxy scaling starts ${formatInt(galacticThresholdDelay(level))} later.`
   },
@@ -134,6 +136,13 @@ const repeatMilestoneById = id => condensateRepeatMilestones.find(milestone => m
 const milestoneById = id => condensateMilestoneRows.flat().find(milestone => milestone.id === id);
 const refinedTranslationLevelCache = [];
 
+function repeatMilestoneRequirement(base, exponent) {
+  const maxExactExponent = Math.floor(Math.log(Number.MAX_SAFE_INTEGER) / Math.log(base));
+  return exponent.lte(maxExactExponent)
+    ? new Decimal(Math.pow(base, exponent.toNumber()))
+    : Decimal.pow(base, exponent);
+}
+
 function refinedTranslationRequirement(level) {
   if (level.lte(1)) return DC.D1;
   if (level.lte(14)) {
@@ -171,14 +180,16 @@ export function condensateRepeatMilestoneLevel(id, total) {
   const milestone = repeatMilestoneById(id);
   if (!milestone || total.lt(1)) return DC.D0;
   if (id === "fragmentEfficiency") return refinedTranslationLevel(total);
-  const level = total.log10().div(Math.log10(milestone.base)).floor();
+  let level = total.log10().div(Math.log10(milestone.base)).floor();
+  if (repeatMilestoneRequirement(milestone.base, level).gt(total)) level = level.sub(1);
+  if (repeatMilestoneRequirement(milestone.base, level.add(1)).lte(total)) level = level.add(1);
   return milestone.startsAtOne ? level.add(1) : level;
 }
 
 export function condensateRepeatMilestoneNextRequirement(id, level) {
   const milestone = repeatMilestoneById(id);
   if (id === "fragmentEfficiency") return refinedTranslationRequirement(level.add(1));
-  return Decimal.pow(milestone.base, milestone.startsAtOne ? level : level.add(1));
+  return repeatMilestoneRequirement(milestone.base, milestone.startsAtOne ? level : level.add(1));
 }
 
 export function hasCondensateMilestone(id, total) {
