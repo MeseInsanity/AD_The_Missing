@@ -71,7 +71,8 @@ export default {
       v-if="!unlocked"
       class="c-condensate-tab__title"
     >
-      Reach {{ format(requirement, 2, 2) }} Fragments to unlock Condensate and gain the Power of Eternity,
+      Reach <span class="c-condensate-tab__fragment-requirement">{{ format(requirement, 2, 2) }}</span>
+      Fragments to unlock Condensate and gain the Power of Eternity,
       to compress your Eternity.
     </div>
     <div v-if="unlocked" class="c-condensate-tab__title">
@@ -164,6 +165,11 @@ export default {
   color: #8bd3c7;
   font-size: 2.8rem;
   font-weight: bold;
+}
+
+.c-condensate-tab__title .c-condensate-tab__fragment-requirement {
+  color: #f3a0c8;
+  font-size: inherit;
 }
 
 .c-condensate-tab__title small {
