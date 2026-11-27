@@ -28,16 +28,18 @@ export default {
       hasMaxedInterval: false,
       mode: AUTO_CRUNCH_MODE.AMOUNT,
       hasAdditionalModes: false,
+      hasLogPeakModes: false,
       increaseWithMult: true,
     };
   },
   computed: {
     autobuyer: () => Autobuyer.bigCrunch,
-    modes: () => [
-      AUTO_CRUNCH_MODE.AMOUNT,
-      AUTO_CRUNCH_MODE.TIME,
-      AUTO_CRUNCH_MODE.X_HIGHEST,
-    ],
+    modes() {
+      const modes = [AUTO_CRUNCH_MODE.AMOUNT];
+      if (this.hasAdditionalModes) modes.push(AUTO_CRUNCH_MODE.TIME, AUTO_CRUNCH_MODE.X_HIGHEST);
+      if (this.hasLogPeakModes) modes.push(AUTO_CRUNCH_MODE.LOG_PEAK_TIME, AUTO_CRUNCH_MODE.LOG_PEAK_RATIO);
+      return modes;
+    },
     amountMode: () => AUTO_ETERNITY_MODE.AMOUNT
   },
   watch: {
@@ -52,6 +54,7 @@ export default {
       this.hasMaxedInterval = this.autobuyer.hasMaxedInterval;
       this.mode = this.autobuyer.mode;
       this.hasAdditionalModes = this.autobuyer.hasAdditionalModes;
+      this.hasLogPeakModes = Achievement(117).isUnlocked && !Pelle.isDoomed;
       this.increaseWithMult = this.autobuyer.increaseWithMult;
     },
     modeProps(mode) {
@@ -76,6 +79,14 @@ export default {
             property: "xHighest",
             type: "decimal"
           },
+        };
+        case AUTO_CRUNCH_MODE.LOG_PEAK_TIME: return {
+          title: "Seconds since peak IP/min",
+          input: { property: "logPeakTime", type: "float" }
+        };
+        case AUTO_CRUNCH_MODE.LOG_PEAK_RATIO: return {
+          title: "Fraction of peak IP/min",
+          input: { property: "logPeakRatio", type: "float" }
         };
       }
       throw new Error("Unknown Auto Crunch mode");
@@ -105,7 +116,7 @@ export default {
       #intervalSlot
     >
       <ExpandingControlBox
-        v-if="hasAdditionalModes"
+        v-if="hasAdditionalModes || hasLogPeakModes"
         :auto-close="true"
       >
         <template #header>

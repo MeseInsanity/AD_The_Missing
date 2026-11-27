@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>KN-0052 Time Study layout preview</title>
+  <style>
+    body { margin: 0; background: #161616; color: #eee; font: 16px sans-serif; }
+    header { position: sticky; top: 0; z-index: 1; padding: 12px 18px; background: #252525; }
+    h1 { margin: 0 0 8px; font-size: 19px; }
+    p { margin: 6px 0; }
+    fieldset { display: flex; flex-wrap: wrap; gap: 14px; border: 0; padding: 4px 0; margin: 0; }
+    label { cursor: pointer; }
+    svg { display: block; width: min(1100px, 100%); height: auto; margin: 14px auto; }
+    .line { stroke: #aaa; stroke-width: 3; fill: none; }
+    .ec-line { stroke: #dd7272; }
+    .bypass { stroke: #f5d475; stroke-dasharray: 8 5; }
+    .box { fill: #262626; stroke: #9d9d9d; stroke-width: 3; }
+    .ec { stroke: #dd7272; }
+    .j { stroke: #ba85dc; }
+    text { fill: #eee; font-size: 22px; text-anchor: middle; dominant-baseline: middle; }
+    .note { color: #ccc; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>KN-0052 配置プレビュー</h1>
+    <p class="note">ゲームとは独立した仮配置。ノードの表示条件・購入・効果は再現していません。41jは仮名です。</p>
+    <fieldset id="controls"><legend>Bypass perk の仮取得状態</legend></fieldset>
+    <p class="note">赤：ECを通る接続　／　黄の破線：bypass後の接続　／　灰：その他の接続</p>
+  </header>
+  <svg id="tree" viewBox="0 0 1100 1420" role="img" aria-label="Time Study layout preview"></svg>
+  <script>
+    (() => {
+      const svg = document.querySelector("#tree");
+      const controls = document.querySelector("#controls");
+      const bypass = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map(id => [id, false]));
+      const namespace = "http://www.w3.org/2000/svg";
+      const boxWidth = 180;
+      const boxHeight = 56;
+      const columns = [20, 240, 460, 680, 900];
+      const rows = [25, 125, 225, 325, 425, 525, 625, 725, 825, 925, 1025, 1125, 1225, 1325];
+      const node = (name, col, row, kind = "") => ({ name, x: columns[col], y: rows[row], kind });
+      const create = (name, attrs) => {
+        const element = document.createElementNS(namespace, name);
+        for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+        return element;
+      };
+      for (const id of Object.keys(bypass)) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.addEventListener("change", () => { bypass[id] = input.checked; render(); });
+        label.append(input, ` EC${id}`);
+        controls.append(label);
+      }
+      function render() {
+        svg.replaceChildren();
+        const nodes = [
+          node("TS41", 1, 0), node("TS42", 2, 0), node("EC5", 3, 0, "ec"),
+          node("12j", bypass[1] ? 3 : 1, bypass[1] ? 2 : 1, "j"),
+          node("TS51", 2, 1), node("41j (仮)", 3, 1, "j"),
+          node("EC1", 1, 2, "ec"), node("TS61", 2, 2),
+          node("EC3", 0, 3, "ec"), node("TS71", 1, 3), node("TS72", 2, 3), node("TS73", 3, 3),
+          node("EC2", 4, 3, "ec"), node("11j", 0, 4, "j"), node("TS81", 1, 4), node("TS82", 2, 4),
+          node("TS83", 3, 4), node("13j", 4, 4, "j"), node("TS91", 1, 5), node("TS92", 2, 5),
+          node("TS93", 3, 5),
+          node("TS101", 1, 6), node("TS102", 2, 6), node("TS103", 3, 6),
+          node("31j", bypass[7] ? 3 : 0, 7, "j"), node("EC7", 1, 7, "ec"), node("TS111", 2, 7),
+          node("junction", 2, 8, "junction"), node("EC8", 3, 8, "ec"),
+          node("22j", bypass[8] ? 1 : 4, 8, "j"),
+          node("TS121", 1, 9), node("TS122", 2, 9), node("TS123", 3, 9),
+          node("EC6", 0, 10, "ec"), node("TS131", 1, 10), node("TS132", 2, 10), node("TS133", 3, 10),
+          node("23j", 4, 10, "j"), node("21j", 0, 11, "j"), node("TS141", 1, 11),
+          node("TS142", 2, 11), node("TS143", 3, 11), node("EC4", 4, 11, "ec"),
+          node("32j", bypass[9] ? 3 : 0, 12, "j"), node("EC9", 1, 12, "ec"), node("TS151", 2, 12),
+          node("TS161", 1, 13), node("TS162", 3, 13)
+        ];
+        const byName = Object.fromEntries(nodes.map(item => [item.name, item]));
+        const line = (a, b, kind = "") => {
+          const from = byName[a];
+          const to = byName[b];
+          svg.append(create("line", { x1: from.x + boxWidth / 2, y1: from.y + boxHeight / 2,
+            x2: to.x + boxWidth / 2, y2: to.y + boxHeight / 2, class: `line ${kind}` }));
+        };
+        [["TS41", "TS51"], ["TS42", "TS51"], ["TS42", "EC5"], ["TS51", "TS61"],
+          ["TS61", "TS71"], ["TS61", "TS72"], ["TS61", "TS73"], ["TS71", "TS81"],
+          ["TS72", "TS82"], ["TS73", "TS83"], ["TS81", "TS91"], ["TS82", "TS92"],
+          ["TS83", "TS93"], ["TS91", "TS101"], ["TS92", "TS102"], ["TS93", "TS103"],
+          ["TS101", "TS111"], ["TS102", "TS111"], ["TS103", "TS111"], ["TS111", "junction"],
+          ["junction", "TS121"], ["junction", "TS122"], ["junction", "TS123"],
+          ["TS121", "TS131"], ["TS122", "TS132"],
+          ["TS123", "TS133"], ["TS131", "TS141"], ["TS132", "TS142"], ["TS133", "TS143"],
+          ["TS141", "TS151"], ["TS142", "TS151"], ["TS143", "TS151"], ["TS151", "TS161"],
+          ["TS151", "TS162"]].forEach(([a, b]) => line(a, b));
+        [["TS72", "EC1"], ["TS71", "EC3"], ["TS73", "EC2"], ["TS111", "EC7"],
+          ["TS122", "EC8"], ["TS131", "EC6"], ["TS143", "EC4"], ["TS151", "EC9"]]
+          .forEach(([a, b]) => line(a, b, "ec-line"));
+        [[1, "EC1", "TS72", "12j"], [2, "EC2", "TS73", "13j"],
+          [3, "EC3", "TS71", "11j"], [4, "EC4", "TS143", "23j"],
+          [5, "EC5", "TS42", "41j (仮)"], [6, "EC6", "TS131", "21j"], [7, "EC7", "TS111", "31j"],
+          [8, "EC8", "TS122", "22j"], [9, "EC9", "TS151", "32j"]]
+          .forEach(([id, ec, study, target]) => line(bypass[id] ? study : ec, target,
+            bypass[id] ? "bypass" : "ec-line"));
+        for (const item of nodes) {
+          const group = create("g", {});
+          if (item.kind === "junction") {
+            group.append(create("circle", { cx: item.x + boxWidth / 2, cy: item.y + boxHeight / 2,
+              r: 7, fill: "#aaa" }));
+            svg.append(group);
+            continue;
+          }
+          group.append(create("rect", { x: item.x, y: item.y, width: boxWidth, height: boxHeight,
+            rx: 5, class: `box ${item.kind}` }));
+          const label = create("text", { x: item.x + boxWidth / 2, y: item.y + boxHeight / 2 });
+          label.textContent = item.name;
+          group.append(label);
+          svg.append(group);
+        }
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>

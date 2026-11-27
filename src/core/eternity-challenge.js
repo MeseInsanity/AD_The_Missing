@@ -207,6 +207,7 @@ export class EternityChallengeState extends GameMechanicState {
     // dilation to not be disabled. We still don't force-eternity, though;
     // this causes TP to still be gained.
     const enteringGamespeed = getGameSpeedupFactor();
+    const savedReplicanti = this.id === 8 ? { ...player.replicanti } : null;
     if (Player.canEternity) eternity(false, auto, { enteringEC: true });
     player.challenge.eternity.current = this.id;
     if (this.id === 12) {
@@ -218,6 +219,9 @@ export class EternityChallengeState extends GameMechanicState {
       if (!auto && EnslavedProgress.challengeCombo.hasProgress) Tab.challenges.normal.show();
     }
     startEternityChallenge();
+    if (savedReplicanti) {
+      player.replicanti = { ...savedReplicanti, galaxies: DC.D0 };
+    }
     return true;
   }
 

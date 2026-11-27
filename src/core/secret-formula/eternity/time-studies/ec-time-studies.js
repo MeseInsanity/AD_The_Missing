@@ -21,7 +21,7 @@ export const ecTimeStudies = [
     secondary: {
       resource: "Tickspeed upgrades from Time Dimensions",
       current: () => player.totalTickGained,
-      required: completions => new Decimal(1300 + Math.min(completions, 4) * 150),
+      required: completions => new Decimal(700 + Math.min(completions, 4) * 75),
       formatValue: formatInt
     }
   },
@@ -39,7 +39,7 @@ export const ecTimeStudies = [
   },
   {
     id: 4,
-    cost: new Decimal(70),
+    cost: new Decimal(60),
     requirement: [143],
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
     secondary: {
@@ -51,7 +51,7 @@ export const ecTimeStudies = [
   },
   {
     id: 5,
-    cost: new Decimal(130),
+    cost: new Decimal(120),
     requirement: [42],
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
     secondary: {
@@ -93,13 +93,13 @@ export const ecTimeStudies = [
     secondary: {
       resource: "Infinity Points",
       current: () => Currency.infinityPoints.value,
-      required: completions => DC.E1000.pow(Math.min(completions, 4)).times(DC.E4000),
+      required: completions => DC.E1000.pow(Math.min(completions, 4)).times(new Decimal("1e8000")),
       formatValue: value => format(value)
     }
   },
   {
     id: 9,
-    cost: new Decimal(415),
+    cost: new Decimal(333),
     requirement: [151],
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
     secondary: {

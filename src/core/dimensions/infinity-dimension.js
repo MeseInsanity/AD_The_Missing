@@ -228,7 +228,6 @@ class InfinityDimensionState extends DimensionState {
       mult = mult.times(BreakInfinityUpgrade.infinityTimeIDMult.effectOrDefault(DC.D1));
     }
     if (tier === 4 || tier === 8) mult = mult.times(Sacrifice.reflowMultiplierFor(tier));
-    if (tier >= 5) mult = mult.times(Fragments.infinityDimensionJMultiplier);
     if (BreakInfinityUpgrade.achievementMult.isBought) {
       const tierExponent = 0.8 / (tier * 2.717857142857143);
       const achievementMultiplier = new Decimal(BreakInfinityUpgrade.achievementMult.effectOrDefault(1));
@@ -389,7 +388,7 @@ class InfinityDimensionState extends DimensionState {
 
     let purchasesUntilHardcap = this.purchaseCap.sub(this.purchases);
     if (EternityChallenge(8).isRunning) {
-      purchasesUntilHardcap = Decimal.clampMax(purchasesUntilHardcap, player.eterc8ids);
+      purchasesUntilHardcap = Decimal.clampMax(purchasesUntilHardcap, InfinityDimensions.ec8PurchasesLeft);
     }
 
     const costScaling = new LinearCostScaling(
@@ -504,10 +503,15 @@ export const InfinityDimensions = {
       .floor().times(Achievement(112).effectOrDefault(1)).floor();
   },
 
+  get ec8PurchasesLeft() {
+    // The existing counter starts at 50 and tracks purchases spent, including in older saves.
+    return this.totalDimCap.div(50).ceil().sub(50 - player.eterc8ids).clampMin(0);
+  },
+
   canBuy() {
     return !EternityChallenge(2).isRunning &&
       !EternityChallenge(10).isRunning &&
-      (!EternityChallenge(8).isRunning || player.eterc8ids > 0);
+      (!EternityChallenge(8).isRunning || this.ec8PurchasesLeft.gt(0));
   },
 
   canAutobuy() {
@@ -563,7 +567,8 @@ export const InfinityDimensions = {
 
   get powerConversionRate() {
     return this.basePowerConversionRate.add(BreakInfinityUpgrade.idRate.effectOrDefault(DC.D0))
-      .mul(PelleRifts.paradox.milestones[2].effectOrDefault(1));
+      .mul(PelleRifts.paradox.milestones[2].effectOrDefault(1))
+      .mul(Fragments.infinityConversionJMultiplier);
   }
 };
 

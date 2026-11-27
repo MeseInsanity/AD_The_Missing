@@ -35,6 +35,49 @@ export class Galaxy {
     return this.requirementAt(player.galaxies);
   }
 
+  static validateBuyableGalaxies(candidate, currency, minVal) {
+    const result = candidate.max(minVal);
+    // Keep the existing high-range approximation; exact integer search is bounded to one million Galaxies.
+    if (result.gt(1e6) || minVal.gt(1e6) || minVal.neq(minVal.floor())) return result;
+    if (currency.gte(this.requirementAt(new Decimal(1e6)).amount)) return result;
+    const lastTooExpensive = result.gt(minVal) && this.requirementAt(result.sub(1)).amount.gt(currency);
+    const nextAffordable = this.requirementAt(result).amount.lte(currency);
+    if (!lastTooExpensive && !nextAffordable) return result;
+    const search = bulkBuyBinarySearch(currency, {
+      costFunction: x => this.requirementAt(new Decimal(x)).amount,
+      cumulative: false,
+    }, 0, true);
+    return search ? new Decimal(search.quantity).max(minVal) : minVal;
+  }
+
+  static remoteBuyableGalaxies(currency, minVal) {
+    if (!Decimal.isFinite(currency) || !Decimal.isFinite(minVal) || minVal.lt(0)) return minVal;
+    // At extreme magnitudes n - 1 may round to n. In that case checking n itself is conservative.
+    const affordable = count => {
+      const previous = count.sub(1);
+      const index = previous.lt(count) && previous.add(1).eq(count) ? previous : count;
+      const requirement = this.requirementAt(index).amount;
+      return Decimal.isFinite(requirement) && requirement.gte(0) && requirement.lte(currency);
+    };
+    let low = minVal;
+    let high = minVal.add(1).max(1);
+    if (high.eq(low)) high = low.mul(2);
+    for (let i = 0; i < 2048 && Decimal.isFinite(high) && high.gt(low); i++) {
+      if (!affordable(high)) break;
+      low = high;
+      high = high.mul(2);
+    }
+    if (!Decimal.isFinite(high) || high.lte(low) || affordable(high)) return minVal;
+    for (let i = 0; i < 2048; i++) {
+      const middle = low.add(high).div(2).floor();
+      if (middle.lte(low) || middle.gte(high)) break;
+      if (affordable(middle)) low = middle;
+      else high = middle;
+    }
+    const candidate = low.floor();
+    return candidate.gt(minVal) && affordable(candidate) ? candidate : minVal;
+  }
+
   /**
    * Figure out what galaxy number we can buy up to
    * @param {number} currency Either dim 8 or dim 6, depends on current challenge
@@ -50,7 +93,8 @@ export class Galaxy {
     // Plz no ask how exponential math work i dont know i just code, see https://discord.com/channels/351476683016241162/439241762603663370/1210707188964659230m
     const minV = Galaxy.costScalingStart.min(Galaxy.remoteStart); // Take the smallest of the two values
     if (currency.lt(Galaxy.requirementAt(minV).amount /* Pre exponential/quadratic? */)) {
-      return Decimal.max(currency.sub(base).div(scale).floor().add(1), minVal);
+      const estimate = currency.sub(base).div(scale).floor().add(1);
+      return this.validateBuyableGalaxies(estimate, currency, minVal);
     }
 
     if (currency.lt(Galaxy.requirementAt(Galaxy.remoteStart).amount)) {
@@ -59,7 +103,7 @@ export class Galaxy {
       const b = scale.add(1).sub(dis.mul(2));
       const c = base.add(dis.pow(2)).sub(dis).sub(scale).sub(currency.div(alter));
       const quad = decimalQuadraticSolution(a, b, c).floor();
-      return Decimal.max(quad, minVal);
+      return this.validateBuyableGalaxies(quad, currency, minVal);
     }
     // eslint-disable-next-line multiline-comment-style
     /*
@@ -104,9 +148,8 @@ export class Galaxy {
     return Decimal.max(pur, player.galaxies);
     */
 
-    if (Galaxy.requirementAt(Decimal.max(1e6, Galaxy.remoteStart)).amount.lt(currency)) {
-      return Decimal.log(currency.div(Galaxy.requirementAt(Decimal.max(1e6, Galaxy.remoteStart))), 1.008)
-        .add(Decimal.max(1e6, Galaxy.remoteStart)).floor().max(minVal);
+    if (Galaxy.requirementAt(Decimal.max(1e6, Galaxy.remoteStart)).amount.lte(currency)) {
+      return this.remoteBuyableGalaxies(currency, minVal);
     }
     // Ignore BBBS' warning, even though its theoretically quite dangerous
     // We can do this because at most, 1e6 galaxies of dimension would be put into this
@@ -114,7 +157,7 @@ export class Galaxy {
     return new Decimal(bulkBuyBinarySearch(new Decimal(currency), {
       costFunction: x => this.requirementAt(new Decimal(x)).amount,
       cumulative: false,
-    }, 0, true).quantity).floor().add(1).max(minVal);
+    }, 0, true).quantity).floor().max(minVal);
   }
 
   static requirementAt(galaxies) {
@@ -149,6 +192,14 @@ export class Galaxy {
     if (InfinityChallenge(6).isCompleted) amount = amount.sub(1);
 
     if (GlyphAlteration.isAdded("power")) amount = amount.mul(getSecondaryGlyphEffect("powerpow"));
+
+    // Only integer-only, non-Remote formulas can be corrected this way; other formulas can genuinely be fractional.
+    if (type !== GALAXY_TYPE.REMOTE && !GlyphAlteration.isAdded("power") && amount.abs().lt(1e12) &&
+        equivGal.eq(equivGal.floor()) && Galaxy.costScalingStart.eq(Galaxy.costScalingStart.floor()) &&
+        Galaxy.baseCost.eq(Galaxy.baseCost.floor()) && Galaxy.costMult.eq(Galaxy.costMult.floor()) &&
+        Effects.sum(InfinityUpgrade.resetBoost).eq(Effects.sum(InfinityUpgrade.resetBoost).floor())) {
+      amount = amount.round();
+    }
 
     amount = Decimal.floor(amount);
     const tier = Galaxy.requiredTier;
@@ -304,16 +355,18 @@ function maxBuyGalaxies(limit = DC.BEMAX) {
   if (!req.isSatisfied) return false;
   const dim = AntimatterDimension(req.tier);
   const dimensionAmount = req.usesBought ? dim.bought : dim.totalAmount;
-  if (Galaxy.buyableGalaxies(Decimal.round(dimensionAmount)).lte(player.galaxies)) return false;
+  if (Galaxy.buyableGalaxies(dimensionAmount).lte(player.galaxies)) return false;
   const newGalaxies = Decimal.min(
-    Galaxy.buyableGalaxies(Decimal.round(dimensionAmount)), limit);
+    Galaxy.buyableGalaxies(dimensionAmount), limit);
+  const beforeReset = newGalaxies.sub(1);
+  if (!beforeReset.add(1).eq(newGalaxies)) return false;
   const boughtGalaxies = newGalaxies.sub(player.galaxies);
   if (Notations.current === Notation.emoji) {
     player.requirementChecks.permanent.emojiGalaxies = player.requirementChecks.permanent.emojiGalaxies
       .add(newGalaxies.sub(player.galaxies));
   }
   // Galaxy count is incremented by galaxyReset(), so add one less than we should:
-  player.galaxies = newGalaxies.sub(1);
+  player.galaxies = beforeReset;
   galaxyReset();
   if (Enslaved.isRunning && player.galaxies.gt(1)) EnslavedProgress.c10.giveProgress();
   Tutorial.turnOffEffect(TUTORIAL_STATE.GALAXY);

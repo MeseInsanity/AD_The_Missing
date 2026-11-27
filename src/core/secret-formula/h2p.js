@@ -675,7 +675,8 @@ by the current Fragment effect; it is not the amount which reproduces. The Fragm
 stored Fragments after Decay and any applicable softcaps. Spending Fragments therefore reduces the amount available
 for both the effect and further deposits.
 <br><br>
-Decay weakens the effect over simulated time; it does not remove stored Fragments. A Big Crunch which beats your
+Decay begins when you first have at least 1 Fragment after Condensing and continues even if you spend them.
+It weakens the effect over simulated time; it does not remove stored Fragments. A Big Crunch which beats your
 previous best single-Crunch Fragment gain resets the Decay timer. Matching the record is not enough.
 <br><br>
 Click a Drain bar to start or stop depositing Fragments. Only one Drain can run at a time; switching preserves what

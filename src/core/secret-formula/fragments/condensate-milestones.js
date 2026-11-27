@@ -1,5 +1,10 @@
 import { DC } from "../../constants";
 
+export function refinedTranslationExponent(level) {
+  if (level.lte(7)) return level.times(0.1).add(1);
+  return level.sub(7).div(3).add(1).ln().times(0.3).add(1.7);
+}
+
 export function galacticThresholdDelay(level) {
   const triangular = level.times(level.add(1)).div(2);
   return triangular.times(triangular);
@@ -11,7 +16,7 @@ export const condensateRepeatMilestones = [
     title: "Refined Translation",
     description: level => {
       const preTranslation = format(Decimal.pow(level.add(1), 2), 2, 2);
-      const translated = format(level.times(0.1).add(1), 3, 3);
+      const translated = format(refinedTranslationExponent(level), 3, 3);
       return `Fragment gain x${preTranslation} before Translation; translated gain ^${translated}.`;
     }
   },
@@ -40,26 +45,57 @@ export const condensateRepeatMilestones = [
 export const condensateMilestoneRows = [
   [
     {
-      id: "antimatterResonance",
-      title: "Antimatter Resonance",
-      requirement: new Decimal(512),
-      isImplemented: true,
-      description: "Time Study 101 uses Effective Replicanti."
-    },
-    {
       id: "infiniteResonance",
       title: "Infinite Resonance",
-      requirement: new Decimal(8192),
+      requirement: new Decimal(10),
       isImplemented: true,
       description: "Time Study 21 uses Effective Replicanti."
     },
     {
+      id: "infinityErosion",
+      title: "Infinity Erosion",
+      requirement: new Decimal(25),
+      isImplemented: true,
+      description: "Time Study 31 uses stronger effective Infinities based on current Condensate."
+    },
+    {
+      id: "galaxyErosion",
+      title: "Galaxy Erosion",
+      requirement: new Decimal(40),
+      isImplemented: true,
+      description: "Time Study 41 gains extra Galaxies based on Condensate Milestones and preferred Dimension paths."
+    }
+  ],
+  [
+    {
+      id: "antimatterResonance",
+      title: "Antimatter Resonance",
+      requirement: new Decimal(250),
+      isImplemented: true,
+      description: "Time Study 101 uses Effective Replicanti."
+    },
+    {
+      id: "replicantiErosion",
+      title: "Replicanti Erosion",
+      requirement: new Decimal(350),
+      isImplemented: true,
+      description: "Time Study 102 uses purchased Replicanti Galaxies strengthened by Galaxy power."
+    },
+    {
       id: "temporalConstellation",
       title: "Temporal Constellation",
-      requirement: new Decimal(1e5),
+      requirement: new Decimal(500),
       isImplemented: true,
       description: "Time Study 103's Replicanti Galaxies are strengthened by Galaxy power."
     }
+  ],
+  [
+    { id: "activeErosion", title: "Active Erosion", requirement: new Decimal(3000), isImplemented: true,
+      description: "Time Study 131 is strengthened based on total Drain progress." },
+    { id: "passiveErosion", title: "Passive Erosion", requirement: new Decimal(4500), isImplemented: true,
+      description: "Time Study 132 is strengthened based on total Drain progress." },
+    { id: "idleErosion", title: "Idle Erosion", requirement: new Decimal(6000), isImplemented: true,
+      description: "Time Study 133 is strengthened based on total Drain progress." }
   ],
   [
     {
@@ -97,7 +133,7 @@ export const condensateMilestoneRows = [
       title: "Convergent Power",
       requirement: new Decimal(256),
       isImplemented: true,
-      description: "Power Through Time's Infinity Dimension purchase-cap effect uses all Drain progress."
+      description: "Power Through Time's Infinity Dimension purchase-cap multiplier is increased by 5% per EC tier."
     },
     {
       id: "improveTickspeedTransfer",
@@ -120,7 +156,7 @@ export const condensateMilestoneRows = [
       title: "Convergent Eternity",
       requirement: new Decimal(10000),
       isImplemented: true,
-      description: "Third Drain's 25% and 65% rewards use all Drain progress."
+      description: "Power of Eternity's Banked Infinity percentage increases by 0.1% per highest normal Time Study number purchased."
     },
     {
       id: "autoFragments",

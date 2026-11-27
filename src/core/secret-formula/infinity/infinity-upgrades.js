@@ -2,7 +2,7 @@ import { DC } from "../../constants";
 import { Fragments } from "../fragments";
 
 function dimInfinityMult() {
-  return Currency.infinitiesTotal.value.times(0.2).plus(1);
+  return Fragments.infinityErosionCount.times(0.2).plus(1);
 }
 function chargedDimInfinityMult() {
   return Decimal.log10(Decimal.max(1, Currency.infinitiesTotal.value.pLog10()))

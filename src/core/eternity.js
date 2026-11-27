@@ -371,19 +371,42 @@ class EPMultiplierState extends GameMechanicState {
     }
 
 
-    // Technically inaccurate, but it works fine (is it inaccurate tho???)
-    // Should probably use hardcoded values but im lazy so no
-
-    let bulk = Decimal.floor(this.costInv());
-    if (bulk.lt(1)) return false;
-    const price = this.costAfterCount(bulk.sub(1));
-    bulk = bulk.sub(this.boughtAmount).max(0);
-
-    if (bulk.eq(0)) return false;
+    const current = this.boughtAmount;
+    const money = Currency.eternityPoints.value;
+    if (!Decimal.isFinite(current) || !Decimal.isFinite(money) || current.lt(0) ||
+        !current.eq(current.floor()) || current.gte(Number.MAX_SAFE_INTEGER)) return false;
+    const start = current.toNumber();
+    let invalidPrice = false;
+    const affordable = count => {
+      const cost = this.costAfterCount(new Decimal(count - 1));
+      if (!Decimal.isFinite(cost) || cost.lte(0)) {
+        invalidPrice = true;
+        return false;
+      }
+      return money.gte(cost);
+    };
+    let low = start + 1;
+    if (!current.add(1).eq(low) || !affordable(low)) return false;
+    let high = Math.min(Number.MAX_SAFE_INTEGER, start + 2);
+    while (affordable(high)) {
+      low = high;
+      if (high === Number.MAX_SAFE_INTEGER) return false;
+      high = Math.min(Number.MAX_SAFE_INTEGER, start + 2 * (high - start));
+    }
+    if (invalidPrice) return false;
+    while (high - low > 1) {
+      const middle = low + Math.floor((high - low) / 2);
+      if (affordable(middle)) low = middle;
+      else high = middle;
+    }
+    if (invalidPrice) return false;
+    const target = new Decimal(low);
+    if (!target.add(1).eq(low + 1) || !target.sub(1).eq(low - 1)) return false;
+    const price = this.costAfterCount(target.sub(1));
     Currency.eternityPoints.subtract(price);
-    this.boughtAmount = this.boughtAmount.add(bulk);
+    this.boughtAmount = target;
     let i = 0;
-    while (Currency.eternityPoints.gt(this.costAfterCount(this.boughtAmount)) &&
+    while (Currency.eternityPoints.gte(this.costAfterCount(this.boughtAmount)) &&
     i < 50 && this.boughtAmount.layer < 1) {
       this.boughtAmount = this.boughtAmount.add(1);
       Currency.eternityPoints.subtract(this.costAfterCount(this.boughtAmount.sub(1)));

@@ -1639,6 +1639,12 @@ export const devMigrations = {
       player.fragments.lastRecordGameTime = new Decimal(player.records.totalTimePlayed);
       player.fragments.lockDrainSwitching ??= false;
       player.auto.rebuyableBreakUpgrades ??= { isActive: true };
+    },
+    player => {
+      if (player.version < 115) migrations.initializeFragmentDecay(player);
+    },
+    player => {
+      if (player.version < 116) migrations.initializeHighestNormalTimeStudy(player);
     }
   ],
 

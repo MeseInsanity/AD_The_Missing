@@ -530,6 +530,27 @@ export const migrations = {
       player.fragments.lockDrainSwitching ??= false;
       player.auto.rebuyableBreakUpgrades ??= { isActive: true };
     },
+    115: player => {
+      migrations.initializeFragmentDecay(player);
+    },
+    116: player => {
+      migrations.initializeHighestNormalTimeStudy(player);
+    },
+  },
+
+  initializeFragmentDecay(player) {
+    const fragments = player.fragments;
+    const hadRecord = new Decimal(fragments.bestFragmentGain ?? 0).gt(0);
+    const hasFragments = new Decimal(fragments.amount ?? 0).gte(1);
+    fragments.decayStarted = hadRecord || hasFragments;
+    if (!hadRecord && hasFragments) fragments.lastRecordGameTime = new Decimal(player.records.totalTimePlayed);
+  },
+
+  initializeHighestNormalTimeStudy(player) {
+    // Legacy saves do not retain the history of studies cleared by Respec.
+    const jStudies = new Set([62, 112, 113, 114, 152, 153, 154, 155, 156]);
+    player.fragments.highestNormalTimeStudy = (player.timestudy.studies ?? [])
+      .filter(id => !jStudies.has(id)).reduce((highest, id) => Math.max(highest, id), 0);
   },
 
   // IC3 was inserted ahead of the former IC3-8 sequence. The best-time array is

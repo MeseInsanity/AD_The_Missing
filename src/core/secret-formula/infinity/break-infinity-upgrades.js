@@ -1,4 +1,5 @@
 import { DC } from "../../constants";
+import { Fragments } from "../fragments";
 
 const POWER_PARTITION_BASE_RATE = new Decimal(0.25);
 const POWER_PARTITION_IMPROVED_RATE = new Decimal(0.3);
@@ -48,7 +49,7 @@ function nyi(description, cost = DC.D0, showCost = false) {
 }
 
 function infinityIPMultiplier(isImproved = EternityUpgrade.breakUpgradeFormula.isBought) {
-  const infinities = Currency.infinitiesTotal.value.max(1);
+  const infinities = Fragments.infinityErosionCount.max(1);
   if (isImproved) return Decimal.pow10(infinities.log(8)).powEffectOf(TimeStudy(31));
   const progress = infinities.log10().div(Math.log10(2e6));
   if (progress.lte(1)) return Decimal.pow10(progress.times(4)).powEffectOf(TimeStudy(31));
@@ -164,7 +165,7 @@ export const breakInfinityUpgrades = {
     name: "Infinite Impact",
     description: "1st Infinity Dimension gains a multiplier based on total Infinities",
     effect: () => {
-      const infinities = Currency.infinitiesTotal.value.max(1);
+      const infinities = Fragments.infinityErosionCount.max(1);
       const exponent = Math.min(infinities.log10().toNumber() / 4, 1) * 0.75;
       return infinities.pow(exponent);
     },

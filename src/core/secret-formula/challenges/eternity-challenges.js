@@ -1,4 +1,5 @@
 import { DC } from "../../constants";
+import { Fragments } from "../fragments";
 
 const specialInfinityGlyphDisabledEffectText = () => (PelleRifts.chaos.milestones[1].canBeApplied
   ? "The Pelle-Specific effect from Infinity Glyphs is also disabled."
@@ -8,8 +9,8 @@ export const eternityChallenges = [
   {
     id: 1,
     description: "Time Dimensions are disabled.",
-    goal: DC.E1800,
-    goalIncrease: DC.E200,
+    goal: new Decimal("1e3750"),
+    goalIncrease: DC.E500,
     reward: {
       description: "Time Dimension multiplier based on time spent this Eternity",
       effect: completions =>
@@ -22,7 +23,7 @@ export const eternityChallenges = [
   {
     id: 2,
     description: "Infinity Dimensions are disabled.",
-    goal: DC.E975,
+    goal: new Decimal("1e400"),
     pelleGoal: DC.E1750,
     goalIncrease: DC.E175,
     reward: {
@@ -35,9 +36,9 @@ export const eternityChallenges = [
   {
     id: 3,
     description: "Antimatter Dimensions 5-8 don't produce anything. Dimensional Sacrifice is disabled.",
-    goal: DC.E600,
+    goal: DC.E650,
     pelleGoal: DC.E925,
-    goalIncrease: DC.E75,
+    goalIncrease: DC.E250,
     reward: {
       description: () => `Increase the multiplier for buying ${formatInt(10)} Antimatter Dimensions`,
       effect: completions => completions * 0.72,
@@ -48,7 +49,7 @@ export const eternityChallenges = [
     id: 4,
     description: `all Infinity multipliers and generators are disabled. The goal must be reached within a certain
       number of Infinities or else you will fail the Challenge.`,
-    goal: DC.E2750,
+    goal: new Decimal("1e4000"),
     goalIncrease: DC.E550,
     restriction: completions => Math.max(16 - 4 * completions, 0),
     checkRestriction: restriction => Currency.infinities.lte(restriction),
@@ -67,9 +68,9 @@ export const eternityChallenges = [
     id: 5,
     description: () => `Antimatter Galaxy cost increase scaling starts immediately (normally at ${formatInt(100)}
       Galaxies). Dimension Boost costs scaling is massively increased.`,
-    goal: DC.E750,
+    goal: new Decimal("1e2500"),
     pelleGoal: DC.E1400,
-    goalIncrease: DC.E400,
+    goalIncrease: new Decimal("1e1000"),
     reward: {
       description: "Distant Galaxy cost scaling starts later",
       effect: completions => completions * 5,
@@ -84,9 +85,9 @@ export const eternityChallenges = [
       return "you cannot gain Antimatter Galaxies normally. The cost of upgrading your max Replicanti" +
               " Galaxies is massively reduced.";
     },
-    goal: DC.E850,
+    goal: new Decimal("1e5000"),
     pelleGoal: DC.E1500,
-    goalIncrease: DC.E250,
+    goalIncrease: new Decimal("1e700"),
     reward: {
       description: "Further reduce Antimatter Dimension cost multiplier growth",
       effect: completions => completions * 0.2,
@@ -102,9 +103,10 @@ export const eternityChallenges = [
     description:
       "1st Time Dimensions produce 8th Infinity Dimensions and 1st Infinity Dimensions produce " +
       "7th Antimatter Dimensions. Tickspeed also directly applies to Infinity and Time Dimensions.",
-    goal: DC.E2000,
+    goal: new Decimal("1e4800"),
     pelleGoal: DC.E2700,
-    goalIncrease: DC.E530,
+    goalIncrease: new Decimal("1e1000"),
+    pelleGoalIncrease: DC.E530,
     effect: () => TimeDimension(1).productionPerSecond,
     reward: {
       description: "1st Time Dimension produces 8th Infinity Dimensions",
@@ -114,11 +116,14 @@ export const eternityChallenges = [
   },
   {
     id: 8,
-    description: () => `you can only upgrade Infinity Dimensions ${formatInt(50)} times and Replicanti
-      upgrades ${formatInt(40)} times. Infinity Dimension and Replicanti upgrade autobuyers are disabled.`,
-    goal: DC.E1300,
+    description: () => `you can only upgrade Infinity Dimensions
+      ${formatInt(InfinityDimensions.totalDimCap.div(50).ceil())} times in total and Replicanti
+      upgrades ${formatInt(40)} times. Replicanti Galaxies are disabled. Infinity Dimension and Replicanti upgrade
+      autobuyers are disabled.`,
+    goal: DC.E3200,
     pelleGoal: DC.E2800,
-    goalIncrease: DC.E900,
+    goalIncrease: DC.E750,
+    pelleGoalIncrease: DC.E900,
     reward: {
       description: "Infinity Power strengthens Replicanti Galaxies",
       effect: completions => {
@@ -153,11 +158,11 @@ export const eternityChallenges = [
     goal: DC.E3000,
     pelleGoal: DC.E3200,
     goalIncrease: DC.E300,
-    effect: () => Decimal.pow(Currency.infinitiesTotal.value, 950).clampMin(1).pow(TimeStudy(31).effectOrDefault(1)),
+    effect: () => Decimal.pow(Fragments.infinityErosionCount, 950).clampMin(1).pow(TimeStudy(31).effectOrDefault(1)),
     reward: {
       description: "Time Dimension multiplier based on Infinities",
       effect: completions => {
-        const mult = Currency.infinitiesTotal.value.times(2.783e-6).pow(0.4 + 0.1 * completions).clampMin(1);
+        const mult = Fragments.infinityErosionCount.times(2.783e-6).pow(0.4 + 0.1 * completions).clampMin(1);
         return mult.powEffectOf(TimeStudy(31));
       },
       formatEffect: value => {

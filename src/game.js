@@ -944,6 +944,7 @@ export function simulateTime(seconds, real, fast) {
   // - Otherwise, tick count will be limited to the offline tick count (which may be set externally during save import)
   // Tick count is never *increased*, and only ever decreased if needed.
   if (seconds < 0) return;
+  Autobuyer.bigCrunch.startLogPeakOffline();
   let ticks = Math.floor(seconds * 20);
   GameUI.notify.showBlackHoles = false;
 
@@ -1025,6 +1026,7 @@ export function simulateTime(seconds, real, fast) {
     for (let remaining = 50; remaining > 0; remaining--) {
       loopFn(remaining);
     }
+    Autobuyer.bigCrunch.finishLogPeakOffline();
     GameStorage.postLoadStuff();
     afterSimulation(seconds, playerStart);
   } else {
@@ -1081,6 +1083,7 @@ export function simulateTime(seconds, real, fast) {
         },
         asyncExit: () => {
           ui.$viewModel.modal.progressBar = undefined;
+          Autobuyer.bigCrunch.finishLogPeakOffline();
           // .postLoadStuff will restart GameIntervals
           GameStorage.postLoadStuff();
         },

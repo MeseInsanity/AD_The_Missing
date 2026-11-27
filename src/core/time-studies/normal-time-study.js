@@ -93,6 +93,9 @@ export class NormalTimeStudyState extends TimeStudyState {
     }
     if (this.costsST()) player.celestials.v.STSpent += this.STCost;
     player.timestudy.studies.push(this.id);
+    if (!this.config.displayId?.endsWith("j")) {
+      player.fragments.highestNormalTimeStudy = Math.max(player.fragments.highestNormalTimeStudy, this.id);
+    }
     player.requirementChecks.reality.maxStudies = Math.clampMin(player.requirementChecks.reality.maxStudies,
       player.timestudy.studies.length);
     if (this.id > 300) player.requirementChecks.reality.noTriads = false;

@@ -15,7 +15,7 @@ export default {
       powerPerSecond: new Decimal(0),
       incomeType: "",
       isEC8Running: false,
-      EC8PurchasesLeft: 0,
+      EC8PurchasesLeft: new Decimal(0),
       isEC9Running: false,
       isEnslavedRunning: false,
       isAnyAutobuyerUnlocked: false,
@@ -64,7 +64,7 @@ export default {
       this.incomeType = EternityChallenge(7).isRunning ? "Seventh Dimensions" : "Infinity Power";
       this.isEC8Running = EternityChallenge(8).isRunning;
       if (this.isEC8Running) {
-        this.EC8PurchasesLeft = player.eterc8ids;
+        this.EC8PurchasesLeft.copyFrom(InfinityDimensions.ec8PurchasesLeft);
       }
       this.isEnslavedRunning = Enslaved.isRunning;
       this.isAnyAutobuyerUnlocked = Autobuyer.infinityDimension(1).isUnlocked;

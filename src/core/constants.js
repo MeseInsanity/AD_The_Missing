@@ -255,7 +255,9 @@ window.AUTOBUYER_MODE = {
 window.AUTO_CRUNCH_MODE = {
   AMOUNT: 0,
   TIME: 1,
-  X_HIGHEST: 2
+  X_HIGHEST: 2,
+  LOG_PEAK_TIME: 3,
+  LOG_PEAK_RATIO: 4
 };
 
 window.AUTO_ETERNITY_MODE = {

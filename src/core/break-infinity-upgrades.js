@@ -120,11 +120,17 @@ export const DimensionalDominoes = {
     // The old x2 curve is an upper bound on the count after the threshold ramp starts.
     // Search it rather than iterating so long offline runs remain inexpensive.
     let lower = 1;
-    let upper = infinityPower.div(DIVIDEND_INITIAL_THRESHOLD).log2().floor().toNumber() + 1;
+    let upper = Math.min(Number.MAX_VALUE,
+      infinityPower.div(DIVIDEND_INITIAL_THRESHOLD).log2().floor().toNumber() + 1);
     while (lower < upper) {
-      const candidate = Math.ceil((lower + upper) / 2);
+      const candidate = Math.ceil(lower + (upper - lower) / 2);
+      // Above the exact integer range adjacent representable numbers can be more than one apart.
+      if (candidate <= lower || candidate >= upper) {
+        if (infinityPower.gte(this.thresholdAt(upper))) lower = upper;
+        break;
+      }
       if (infinityPower.gte(this.thresholdAt(candidate))) lower = candidate;
-      else upper = candidate - 1;
+      else upper = candidate - 1 < candidate ? candidate - 1 : candidate;
     }
     return lower;
   },
@@ -157,7 +163,9 @@ export const DimensionalDominoes = {
     const transitions = dividendCount - 1;
     const rampedTransitions = Math.max(0, transitions - DIVIDEND_THRESHOLD_RAMP_START);
     // Each post-256 threshold costs an additional x1.005 over the preceding threshold multiplier.
-    const rampExponent = rampedTransitions * (rampedTransitions + 1) / 2;
+    const numericRampExponent = rampedTransitions * (rampedTransitions + 1) / 2;
+    const rampExponent = Number.isFinite(numericRampExponent) ? numericRampExponent
+      : new Decimal(rampedTransitions).times(new Decimal(rampedTransitions).add(1)).div(2);
     return DIVIDEND_INITIAL_THRESHOLD.times(DC.D2.pow(transitions))
       .times(Decimal.pow(DIVIDEND_THRESHOLD_RAMP_MULTIPLIER, rampExponent));
   },

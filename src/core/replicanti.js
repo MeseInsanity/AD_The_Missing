@@ -114,7 +114,8 @@ function replicateOnce() {
 function fastReplicantiBelow308(log10GainFactor, isAutobuyerActive) {
   // Fragment-adjusted Galaxy thresholds cannot use the raw logarithmic bulk inverse below. Let the normal
   // post-loop Galaxy request handle them one at a time so its effective threshold and reduced raw cost agree.
-  const shouldBuyRG = isAutobuyerActive && !RealityUpgrade(6).isLockingMechanics && !Fragments.isUnlocked;
+  const shouldBuyRG = isAutobuyerActive && !EternityChallenge(8).isRunning &&
+    !RealityUpgrade(6).isLockingMechanics && !Fragments.isUnlocked;
   // More than e308 galaxies per tick causes the game to die, and I don't think it's worth the performance hit of
   // Decimalifying the entire calculation.  And yes, this can and does actually happen super-lategame.
   const uncappedAmount = DC.E1.pow(log10GainFactor.plus(Replicanti.amount.max(1).log10()));
@@ -203,7 +204,9 @@ export function totalReplicantiSpeedMult() {
   );
   totalMult = totalMult.times(preCelestialEffects);
   if (TimeStudy(132).isBought) {
-    totalMult = totalMult.times(Perk.studyPassive.isBought ? 3 : 1.5);
+    const base = Perk.studyPassive.isBought ? 3 : 1.5;
+    totalMult = totalMult.times(base * (Fragments.hasCondensateMilestone("passiveErosion")
+      ? Fragments.paceErosionMultiplier : 1));
   }
 
   if (Replicanti.amount.lt(FRAGMENT_REPLICANTI_SLOWDOWN_START) && Achievement(105).isUnlocked) {
@@ -221,12 +224,12 @@ export function totalReplicantiSpeedMult() {
 
 export function replicantiCap() {
   const baseCap = EffarigUnlock.infinity.canBeApplied
-    ? Currency.infinitiesTotal.value
+    ? Fragments.infinityErosionCount
       .pow(TimeStudy(31).isBought ? 120 : 30)
       .clampMin(1)
       .times(DC.NUMMAX)
     : DC.NUMMAX;
-  return baseCap.plus(Fragments.isUnlocked ? Fragments.effectiveAmount : DC.D0);
+  return baseCap;
 }
 
 // eslint-disable-next-line complexity
@@ -418,6 +421,11 @@ export const ReplicantiUpgrade = {
       return this.baseCost.dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1]);
     }
 
+    get canBeBought() {
+      const cost = this.cost;
+      return Decimal.isFinite(cost) && cost.gt(0) && super.canBeBought;
+    }
+
     get baseCost() { return player.replicanti.galCost; }
     set baseCost(value) { player.replicanti.galCost = value; }
 
@@ -452,62 +460,53 @@ export const ReplicantiUpgrade = {
     }
 
     bulkPurchaseCalc() {
-      // Copypasted constants
-      const logBase = new Decimal(170);
-      const logBaseIncrease = EternityChallenge(6).isRunning ? DC.D2 : new Decimal(25);
-      const logCostScaling = EternityChallenge(6).isRunning ? DC.D2 : DC.D5;
-      const distantReplicatedGalaxyStart = GlyphInfo.replication.sacrificeInfo.effect().add(100);
-      const remoteReplicatedGalaxyStart = GlyphInfo.replication.sacrificeInfo.effect().add(1000);
-      const logDistantScaling = new Decimal(50);
-      const logRemoteScaling = DC.D5;
-
-      const cur = Currency.infinityPoints.value.times(TimeStudy(233).effectOrDefault(1)).max(1).log10();
-
-      if (logBase.gt(cur)) return;
-      let a = logCostScaling.div(2);
-      let b = logBaseIncrease.sub(logCostScaling.div(2));
-      let c = logBase.sub(cur);
-      if (decimalQuadraticSolution(a, b, c).floor().lte(distantReplicatedGalaxyStart)) {
-        // eslint-disable-next-line consistent-return
-        return decimalQuadraticSolution(a, b, c).floor().add(1);
+      const current = this.value;
+      const money = Currency.infinityPoints.value;
+      if (!this.canBeBought || !Decimal.isFinite(current) || !Decimal.isFinite(money) ||
+          current.lt(0) || !current.eq(current.floor()) || current.gte(Number.MAX_SAFE_INTEGER)) return null;
+      const initialBase = this.baseCostAfterCount(current);
+      if (!Decimal.isFinite(initialBase) || initialBase.lte(0) || !Decimal.isFinite(this.baseCost)) return null;
+      const adjustment = this.baseCost.div(initialBase);
+      if (!Decimal.isFinite(adjustment) || adjustment.lte(0)) return null;
+      const start = current.toNumber();
+      const maxCount = Number.MAX_SAFE_INTEGER;
+      let invalidCost = false;
+      const affordable = count => {
+        const base = this.baseCostAfterCount(new Decimal(count - 1)).times(adjustment);
+        const cost = base.dividedByEffectsOf(TimeStudy(233), PelleRifts.vacuum.milestones[1]);
+        if (!Decimal.isFinite(cost) || cost.lte(0)) {
+          invalidCost = true;
+          return false;
+        }
+        return money.gte(cost);
+      };
+      let low = start + 1;
+      if (!current.add(1).eq(low) || !affordable(low)) return null;
+      let high = Math.min(maxCount, start + 2);
+      while (affordable(high)) {
+        low = high;
+        if (high === maxCount) return null;
+        high = Math.min(maxCount, start + 2 * (high - start));
       }
-      a = logCostScaling.add(logDistantScaling).div(2);
-      // eslint-disable-next-line max-len
-      b = logBaseIncrease.sub(logCostScaling.div(2)).sub(logDistantScaling.times(distantReplicatedGalaxyStart)).add(logDistantScaling.times(4.5));
-      // eslint-disable-next-line max-len
-      c = cur.neg().add(170).add(distantReplicatedGalaxyStart.pow(2).times(logDistantScaling).div(2)).sub(distantReplicatedGalaxyStart.times(4.5).times(logDistantScaling));
-      if (decimalQuadraticSolution(a, b, c).floor().lte(remoteReplicatedGalaxyStart)) {
-        // eslint-disable-next-line consistent-return
-        return decimalQuadraticSolution(a, b, c).floor().add(1);
+      if (invalidCost) return null;
+      while (high - low > 1) {
+        const mid = low + Math.floor((high - low) / 2);
+        if (affordable(mid)) low = mid;
+        else high = mid;
       }
-      a = logRemoteScaling.div(3);
-
-      b = logCostScaling.add(logDistantScaling).div(2).sub(logRemoteScaling.mul(remoteReplicatedGalaxyStart))
-        .add(logRemoteScaling.div(2));
-
-      c = logBaseIncrease.sub(logCostScaling.div(2)).sub(distantReplicatedGalaxyStart.times(logDistantScaling))
-        .add(logDistantScaling.times(4.5)).add(remoteReplicatedGalaxyStart.pow(2).mul(logRemoteScaling))
-        .sub(remoteReplicatedGalaxyStart.mul(logRemoteScaling));
-
-      const d = cur.neg().add(170).add(distantReplicatedGalaxyStart.pow(2).mul(logDistantScaling).div(2))
-        .sub(distantReplicatedGalaxyStart.mul(4.5).mul(logDistantScaling))
-        .sub(remoteReplicatedGalaxyStart.pow(3).mul(logRemoteScaling).div(3))
-        .add(remoteReplicatedGalaxyStart.pow(2).mul(logRemoteScaling).div(2))
-        .sub(remoteReplicatedGalaxyStart.mul(logRemoteScaling).div(6));
-
-      // eslint-disable-next-line consistent-return
-      return decimalCubicSolution(a, b, c, d, false).floor().add(1);
+      if (invalidCost) return null;
+      const target = new Decimal(low);
+      if (!target.add(1).eq(low + 1) || !target.sub(1).eq(low - 1)) return null;
+      return target;
     }
 
     autobuyerTick() {
-      // This isn't a hot enough autobuyer to worry about doing an actual inverse.
+      if (EternityChallenge(8).isRunning) return;
       const bulk = this.bulkPurchaseCalc();
-      if (!bulk || bulk.floor().sub(this.value).lte(0)) return;
-      Currency.infinityPoints.subtract(this.baseCostAfterCount(this.value).sub(1));
-      this.value = this.value.add(bulk.sub(this.value));
+      if (!bulk || bulk.lte(this.value)) return;
+      Currency.infinityPoints.subtract(this.cost);
+      this.value = bulk;
       this.baseCost = this.baseCostAfterCount(this.value);
-      // The code is weird and if we add one the whole thing goes out to like double + 1, for no reason, so
-      // we will instead just do 1 purchase call instead, which can also prevent us overbuying by 1
     }
 
     baseCostAfterCount(count) {
@@ -581,6 +580,7 @@ export const Replicanti = {
       return new Decimal(player.replicanti.galaxies);
     },
     get extra() {
+      if (EternityChallenge(8).isRunning) return DC.D0;
       return Decimal.floor((Effarig.bonusRG).add(Effects.sum(
         TimeStudy(225),
         TimeStudy(226)
@@ -599,6 +599,7 @@ export const Replicanti = {
       return Decimal.pow(2, this.nextRequirementLog2);
     },
     get canBuyMore() {
+      if (EternityChallenge(8).isRunning) return false;
       if (!Replicanti.effectiveAmount.gte(this.nextRequirement)) return false;
       return this.bought.lt(this.max);
     },

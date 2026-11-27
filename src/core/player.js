@@ -88,6 +88,8 @@ window.player = {
       increaseWithMult: true,
       time: 1,
       xHighest: DC.D1,
+      logPeakTime: 10,
+      logPeakRatio: 0.5,
       isActive: false
     },
     bigCrunch: {
@@ -422,6 +424,8 @@ window.player = {
     amount: DC.D0,
     total: DC.D0,
     bestFragmentGain: DC.D0,
+    decayStarted: false,
+    highestNormalTimeStudy: 0,
     lastRecordTime: 0,
     lastRecordGameTime: DC.D0,
     lockDrainSwitching: false,

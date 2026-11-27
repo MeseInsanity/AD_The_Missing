@@ -35,10 +35,15 @@ export function antimatterGalaxyJMultiplier() {
 }
 
 // RG-specific effects are shared by Tickspeed and Temporal Constellation.
-export function effectiveReplicantiGalaxies() {
+export function effectivePurchasedReplicantiGalaxies() {
   const bought = Replicanti.galaxies.bought;
   const achievement = Achievement(118).effectOrDefault(0);
   const studies = 1 + TimeStudy(132).effectOrDefault(0) + TimeStudy(133).effectOrDefault(0) + achievement;
   const ec8 = Decimal.min(bought, ReplicantiUpgrade.galaxies.value).times(Effects.sum(EternityChallenge(8).reward));
-  return bought.times(studies).add(Replicanti.galaxies.extra.times(1 + achievement)).add(ec8);
+  return bought.times(studies).add(ec8);
+}
+
+export function effectiveReplicantiGalaxies() {
+  return effectivePurchasedReplicantiGalaxies()
+    .add(Replicanti.galaxies.extra.times(1 + Achievement(118).effectOrDefault(0)));
 }

@@ -205,7 +205,7 @@ export default {
 }
 
 .c-condensate-milestone {
-  height: 10.5rem;
+  min-height: 10.5rem;
   position: relative;
   overflow: hidden;
   text-align: left;

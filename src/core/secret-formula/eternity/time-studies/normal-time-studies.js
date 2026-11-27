@@ -1,8 +1,9 @@
-import { effectiveReplicantiGalaxies, galaxyStrengthMultiplier } from "../../../galaxy-strength";
+import { effectivePurchasedReplicantiGalaxies, effectiveReplicantiGalaxies, galaxyStrengthMultiplier } from "../../../galaxy-strength";
 import { DC } from "../../../constants";
 import { Fragments } from "../../fragments";
 
 const IP_TIME_STUDY_POWER = 4;
+const TS41_GALAXY_MULT = 1.4;
 const TS141_BASE_MULT = new Decimal("1e180");
 const jStudyUnlocked = (study, challenge) => TimeStudy(study).isBought ||
   EternityChallenge(challenge).completions > 0 || Boolean(Perk[`bypassEC${challenge}Lock`]?.isBought);
@@ -104,7 +105,8 @@ export const normalTimeStudies = [
     cost: DC.D3,
     requirement: [21],
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
-    description: () => `Powers up multipliers that are based on your Infinities (Bonuses${formatPow(4)})`,
+    description: () => `Powers up multipliers that are based on your Infinities (Bonuses${formatPow(4)})${
+      Fragments.hasCondensateMilestone("infinityErosion") ? "; effective Infinities are boosted by Condensate" : ""}`,
     effect: 4
   },
   {
@@ -131,8 +133,22 @@ export const normalTimeStudies = [
     cost: DC.D4,
     requirement: [31],
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
-    description: () => `All Galaxies give a ${formatX(DC.D1_2, 1, 1)} multiplier to Infinity Points gained`,
-    effect: () => DC.D1_2.pow(player.dilation.totalTachyonGalaxies.add(Replicanti.galaxies.total).add(player.galaxies)),
+    description: () => `Galaxies boost IP by ${formatX(TS41_GALAXY_MULT, 1, 1)} each${
+      Fragments.hasCondensateMilestone("galaxyErosion")
+        ? "; preferred paths add Galaxies based on Condensate Milestones" : ""}`,
+    effect: () => {
+      const counts = [new Decimal(player.galaxies), Replicanti.galaxies.total, player.dilation.totalTachyonGalaxies];
+      let total = counts.reduce((sum, count) => sum.add(count), DC.D0);
+      if (Fragments.hasCondensateMilestone("galaxyErosion")) {
+        const milestones = Fragments.attainedCondensateMilestones;
+        const multiplier = Decimal.max(Math.log10(2), milestones.div(12).add(1).log10());
+        for (const path of TimeStudy.preferredPaths.dimension.path) {
+          const count = counts[path - 1];
+          if (count?.gt(0)) total = total.add(count.times(multiplier));
+        }
+      }
+      return Decimal.pow(TS41_GALAXY_MULT, total);
+    },
     formatEffect: value => formatX(value, 2, 1)
   },
   {
@@ -275,8 +291,11 @@ export const normalTimeStudies = [
     cost: new Decimal(6),
     requirement: [92],
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
-    description: "Replicanti Galaxies boost Replicanti multiplier",
-    effect: () => DC.D5.pow(player.replicanti.galaxies),
+    description: () => (Fragments.hasCondensateMilestone("replicantiErosion")
+      ? "Purchased Replicanti Galaxies, affected by Galaxy strength, boost Replicanti multiplier"
+      : "Replicanti Galaxies boost Replicanti multiplier"),
+    effect: () => DC.D5.pow(Fragments.hasCondensateMilestone("replicantiErosion")
+      ? effectivePurchasedReplicantiGalaxies().times(galaxyStrengthMultiplier()) : player.replicanti.galaxies),
     formatEffect: value => formatX(value, 2, 1)
   },
   {
@@ -319,9 +338,9 @@ export const normalTimeStudies = [
     cost: DC.D8,
     requirement: [72, () => jStudyUnlocked(113, 1)],
     reqType: TS_REQUIREMENT_TYPE.ALL,
-    description: "5th and higher Infinity Dimensions are strengthened by Refined Translation",
-    effect: 1,
-    hideEffect: true
+    description: "Infinity Power conversion rate is multiplied based on Refined Translation",
+    effect: () => Fragments.infinityConversionJMultiplier,
+    formatEffect: value => formatX(value, 3, 3)
   },
   {
     id: 114,
@@ -386,9 +405,10 @@ export const normalTimeStudies = [
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
     requiresST: [132, 133],
     description: () => (Achievement(138).isUnlocked
-      ? `You can get ${formatPercents(0.5)} more Replicanti Galaxies`
-      : `Automatic Replicanti Galaxies are disabled, but you can get ${formatPercents(0.5)} more`),
-    effect: () => Decimal.floor(player.replicanti.boughtGalaxyCap.div(2))
+      ? `You can get ${formatPercents(0.5 * (Fragments.hasCondensateMilestone("activeErosion") ? Fragments.paceErosionMultiplier : 1))} more Replicanti Galaxies`
+      : `Automatic Replicanti Galaxies are disabled, but you can get ${formatPercents(0.5 * (Fragments.hasCondensateMilestone("activeErosion") ? Fragments.paceErosionMultiplier : 1))} more`),
+    effect: () => Decimal.floor(player.replicanti.boughtGalaxyCap.div(2).times(
+      Fragments.hasCondensateMilestone("activeErosion") ? Fragments.paceErosionMultiplier : 1))
   },
   {
     id: 132,
@@ -398,10 +418,10 @@ export const normalTimeStudies = [
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
     requiresST: [131, 133],
     description: () => (Pelle.isDoomed
-      ? `Replicanti Galaxies are ${formatPercents(0.4)} stronger`
-      : `Replicanti Galaxies are ${formatPercents(0.4)} stronger and Replicanti are 
-        ${Perk.studyPassive.isBought ? formatX(3) : formatX(1.5, 1, 1)} faster`),
-    effect: 0.4
+      ? `Replicanti Galaxies are ${formatPercents(0.4 * (Fragments.hasCondensateMilestone("passiveErosion") ? Fragments.paceErosionMultiplier : 1))} stronger`
+      : `Replicanti Galaxies are ${formatPercents(0.4 * (Fragments.hasCondensateMilestone("passiveErosion") ? Fragments.paceErosionMultiplier : 1))} stronger and Replicanti are
+        ${formatX((Perk.studyPassive.isBought ? 3 : 1.5) * (Fragments.hasCondensateMilestone("passiveErosion") ? Fragments.paceErosionMultiplier : 1), 2, 2)} faster`),
+    effect: () => 0.4 * (Fragments.hasCondensateMilestone("passiveErosion") ? Fragments.paceErosionMultiplier : 1)
   },
   {
     id: 133,
@@ -411,10 +431,10 @@ export const normalTimeStudies = [
     reqType: TS_REQUIREMENT_TYPE.AT_LEAST_ONE,
     requiresST: [131, 132],
     description: () => (Achievement(138).isUnlocked
-      ? `Replicanti Galaxies are ${formatPercents(0.5)} stronger`
+      ? `Replicanti Galaxies are ${formatPercents(0.5 * (Fragments.hasCondensateMilestone("idleErosion") ? Fragments.paceErosionMultiplier : 1))} stronger`
       : `Replicanti are ${formatX(10)} slower until ${format(Number.MAX_VALUE, 2)}` +
-    `, but Replicanti Galaxies are ${formatPercents(0.5)} stronger`),
-    effect: 0.5
+    `, but Replicanti Galaxies are ${formatPercents(0.5 * (Fragments.hasCondensateMilestone("idleErosion") ? Fragments.paceErosionMultiplier : 1))} stronger`),
+    effect: () => 0.5 * (Fragments.hasCondensateMilestone("idleErosion") ? Fragments.paceErosionMultiplier : 1)
   },
   {
     id: 141,
@@ -517,7 +537,7 @@ export const normalTimeStudies = [
     cost: new Decimal(35),
     requirement: [151, () => jStudyUnlocked(156, 9)],
     reqType: TS_REQUIREMENT_TYPE.ALL,
-    description: "2xj effects also affect the third Fragment Replicanti effect softcap",
+    description: "21j and 22j weaken the third Fragment softcap, fading with distance; 23j delays its start",
     effect: 1,
     hideEffect: true
   },

@@ -2,9 +2,29 @@ import { DC } from "../../constants";
 
 import {
   condensateRepeatMilestoneLevel,
+  condensateMilestoneRows,
+  condensateRepeatMilestones,
   galacticThresholdDelay,
-  hasCondensateMilestone
+  hasCondensateMilestone,
+  refinedTranslationExponent
 } from "./condensate-milestones";
+
+const CONDENSATE_SOFTCAP_POWER = 0.75;
+const CONDENSATE_SOFTCAP_SCALING = 1;
+const CONDENSATE_SOFTCAP_THRESHOLDS = [256, 512, 1024];
+
+export function condensateGainSoftcapLog2(rawLog, power = CONDENSATE_SOFTCAP_POWER,
+  scaling = CONDENSATE_SOFTCAP_SCALING) {
+  let result = rawLog.clampMax(CONDENSATE_SOFTCAP_THRESHOLDS[0]);
+  for (let i = 0; i < CONDENSATE_SOFTCAP_THRESHOLDS.length; i++) {
+    let segment = rawLog.sub(CONDENSATE_SOFTCAP_THRESHOLDS[i]).clampMin(0);
+    if (i + 1 < CONDENSATE_SOFTCAP_THRESHOLDS.length) {
+      segment = segment.clampMax(CONDENSATE_SOFTCAP_THRESHOLDS[i + 1] - CONDENSATE_SOFTCAP_THRESHOLDS[i]);
+    }
+    result = result.add(segment.times(Math.pow(power, (i + 1) * scaling)));
+  }
+  return result;
+}
 
 export const Fragments = {
   discoveryRequirement: Decimal.pow(2, 1024),
@@ -23,6 +43,9 @@ export const Fragments = {
   eternityDrainFormulaMilestone: 0.25,
   eternityDrainBankedMilestone: 0.65,
   drainRate: 0.01,
+  get drainFillRate() {
+    return this.attainedCondensateMilestones.times(0.002).add(0.01);
+  },
   minimumDrainProgressPerSecond: 0.00001,
   baseFragmentGainMultiplier: DC.E4,
   fragmentYieldTransitionStart: 0.02,
@@ -76,7 +99,8 @@ export const Fragments = {
   },
   get condensateGain() {
     if (!this.canCondense) return DC.D0;
-    return Decimal.pow(2, this.amount.log2().sub(8192).div(this.condensateDivisor)).clampMin(1);
+    const rawLog = this.amount.log2().sub(8192).div(this.condensateDivisor).clampMin(0);
+    return Decimal.pow(2, condensateGainSoftcapLog2(rawLog));
   },
   get condensateDivisor() {
     const level = this.condensateRepeatMilestoneLevel("condensationFormula").clampMax(31);
@@ -87,6 +111,19 @@ export const Fragments = {
   },
   hasCondensateMilestone(id) {
     return hasCondensateMilestone(id, this.totalCondensate);
+  },
+  get attainedCondensateMilestones() {
+    const fixed = condensateMilestoneRows.flat().filter(m => this.hasCondensateMilestone(m.id)).length;
+    return condensateRepeatMilestones.reduce((sum, m) => sum.add(this.condensateRepeatMilestoneLevel(m.id)),
+      new Decimal(fixed));
+  },
+  get infinityErosionCount() {
+    const infinities = Currency.infinitiesTotal.value;
+    if (!TimeStudy(31).canBeApplied || !this.hasCondensateMilestone("infinityErosion")) return infinities;
+    return infinities.pow(this.condensateAmount.max(1).log10().max(1));
+  },
+  get paceErosionMultiplier() {
+    return 1 + this.totalDrainProgress / 6;
   },
   get fragmentEfficiencyLevel() {
     return this.condensateRepeatMilestoneLevel("fragmentEfficiency");
@@ -109,8 +146,8 @@ export const Fragments = {
     if (!TimeStudy(112).isBought) return DC.D0;
     return this.condensateRepeatMilestoneLevel("condensationFormula").times(this.firstJLevelMultiplier);
   },
-  get infinityDimensionJMultiplier() {
-    return Decimal.pow(2, this.refinedTranslationJLevel);
+  get infinityConversionJMultiplier() {
+    return Decimal.pow(1.01, this.refinedTranslationJLevel);
   },
   get freeTickspeedJReduction() {
     const level = this.condensationTheoryJLevel;
@@ -165,12 +202,13 @@ export const Fragments = {
     return this.eternityDrainFraction >= 1;
   },
   get infinityDimensionCapProgress() {
-    return new Decimal(this.allDrainPowerActive ? this.totalDrainProgress : this.infinityPowerDrainFraction);
+    return new Decimal(this.infinityPowerDrainFraction);
   },
   get infinityDimensionCapMultiplier() {
     const progress = this.infinityDimensionCapProgress;
     const exponent = progress.lte(1) ? progress.pow(0.75) : progress;
-    return Decimal.pow(3, exponent);
+    const ecMultiplier = this.allDrainPowerActive ? 1 + 0.05 * EternityChallenges.completions : 1;
+    return Decimal.pow(3, exponent).times(ecMultiplier);
   },
   get infinityGainMultiplier() {
     const progress = this.infinityPowerDrainFraction;
@@ -200,16 +238,12 @@ export const Fragments = {
   },
   get bankedInfinityFraction() {
     if (this.eternityDrainFraction < this.eternityDrainBankedMilestone) return DC.D0;
-    const progress = this.hasCondensateMilestone("allDrainEternity")
-      ? this.totalDrainProgress
-      : this.eternityDrainFraction;
-    return new Decimal(progress).div(20);
+    const multiplier = this.hasCondensateMilestone("allDrainEternity")
+      ? 1 + player.fragments.highestNormalTimeStudy * 0.001 : 1;
+    return new Decimal(this.eternityDrainFraction).div(20).times(multiplier);
   },
   get eternityPointDivisorReduction() {
-    const progress = this.hasCondensateMilestone("allDrainEternity")
-      ? this.totalDrainProgress
-      : this.eternityDrainFraction;
-    return progress >= this.eternityDrainFormulaMilestone ? 30 : 0;
+    return this.eternityDrainFraction >= this.eternityDrainFormulaMilestone ? 30 : 0;
   },
   get hasThirdDrainPassiveIP() {
     return this.isThirdDrainComplete;
@@ -261,7 +295,7 @@ export const Fragments = {
     return TimeStudy(152).isBought ? stabilizedDuration / 2500 : stabilizedDuration;
   },
   get decayFactor() {
-    if (!this.isUnlocked || this.bestFragmentGain.lte(0) || player.fragments.lastRecordGameTime.eq(0)) return 1;
+    if (!this.isUnlocked || !player.fragments.decayStarted) return 1;
     const elapsedSeconds = player.records.totalTimePlayed.sub(player.fragments.lastRecordGameTime)
       .div(1000).clampMin(0);
     return Decimal.pow(0.5, elapsedSeconds.div(this.decayDuration));
@@ -287,11 +321,22 @@ export const Fragments = {
     const start = this.thirdSoftcapStart;
     if (amount.lte(start)) return amount;
 
-    const compression = this.thirdSoftcapCompression;
     const overflow = amount.log2().sub(startExponent);
     // This double-log form is continuous and has unit slope at the boundary.
-    const compressedOverflow = overflow.times(Math.LN2 / compression).add(1).log2().times(compression);
-    return Decimal.pow(2, startExponent.add(compressedOverflow));
+    const compressedOverflow = overflow.times(Math.LN2).add(1).log2();
+    const baseExponent = startExponent.add(compressedOverflow);
+    if (!TimeStudy(156).isBought) return Decimal.pow(2, baseExponent);
+    // Interpolate logarithms so the reduction in the effective exponent is scaled by the 2xj strength.
+    const strength = this.thirdSoftcapStrength(amount);
+    return Decimal.pow(2, baseExponent.times(strength).add(amount.log2().times(1 - strength)));
+  },
+  thirdSoftcapStrength(amount) {
+    if (!TimeStudy(156).isBought) return 1;
+    const ratio = amount.clampMin(1).log2().div(this.thirdSoftcapStartExponent).clampMin(1);
+    const progress = span => ratio.sub(1).div(span).clamp(0, 1).toNumber();
+    const active = TimeStudy(152).isBought ? 0.25 + 0.75 * progress(3) : 1;
+    const passive = TimeStudy(153).isBought ? 0.5 + 0.5 * progress(7) : 1;
+    return active * passive;
   },
   get thirdSoftcapStartExponent() {
     const delayMultiplier = TimeStudy(156).isBought ? TimeStudy(154).effectOrDefault(1) : 1;
@@ -300,11 +345,19 @@ export const Fragments = {
   get thirdSoftcapStart() {
     return Decimal.pow(2, this.thirdSoftcapStartExponent);
   },
+  get thirdSoftcapStartBeforeSoftcaps() {
+    const firstStart = this.effectiveAmountSoftcapStart;
+    const secondStart = this.effectiveAmountSoftcapTransition;
+    const target = this.thirdSoftcapStart;
+    if (target.lte(firstStart)) return target;
+    const secondOutput = firstStart.times(secondStart.div(firstStart).pow(this.firstSoftcapPower));
+    if (target.lte(secondOutput)) {
+      return firstStart.times(target.div(firstStart).pow(1 / this.firstSoftcapPower));
+    }
+    return secondStart.times(target.div(secondOutput).pow(1 / this.secondSoftcapPower));
+  },
   get isThirdSoftcapped() {
     return this.effectiveAmountBeforeThirdSoftcap.gt(this.thirdSoftcapStart);
-  },
-  get thirdSoftcapCompression() {
-    return TimeStudy(156).isBought ? 1 / this.replicantiSoftcapStrength : 1;
   },
   get replicantiSoftcapStrength() {
     let strength = 1;
@@ -332,7 +385,12 @@ export const Fragments = {
     const exponent = this.baseEffectiveAmountSoftcapTransitionExponent +
       (this.maxEffectiveAmountSoftcapTransitionExponent - this.baseEffectiveAmountSoftcapTransitionExponent) *
       this.softcapDelayProgress;
-    return Decimal.pow(2, exponent);
+    const firstStart = this.effectiveAmountSoftcapStart;
+    const thirdStart = this.thirdSoftcapStart;
+    // Compare on the pre-Softcap axis, inverting only the first stage to avoid a circular dependency.
+    const latestStart = thirdStart.lte(firstStart) ? firstStart
+      : firstStart.times(thirdStart.div(firstStart).pow(1 / this.firstSoftcapPower));
+    return Decimal.min(Decimal.pow(2, exponent), latestStart);
   },
   get decayedAmount() {
     if (!this.isUnlocked || this.amount.lte(0)) return DC.D1;
@@ -359,7 +417,7 @@ export const Fragments = {
     const translation = this.fragmentYieldTranslationProgress;
     // Front-load half of the translation before the Chance milestone without allowing an early full conversion.
     return Decimal.pow(baseGain, 1 - translation).times(Decimal.pow(replicanti, translation))
-      .pow(fragmentEfficiency.times(0.1).add(1));
+      .pow(refinedTranslationExponent(fragmentEfficiency));
   },
 
   checkForDiscovery() {
@@ -394,6 +452,12 @@ export const Fragments = {
       player.fragments.bestFragmentGain = new Decimal(gained);
       player.fragments.lastRecordGameTime = player.records.totalTimePlayed;
     }
+    this.startDecayIfNeeded();
+  },
+  startDecayIfNeeded() {
+    if (player.fragments.decayStarted || this.amount.lt(1)) return;
+    player.fragments.decayStarted = true;
+    player.fragments.lastRecordGameTime = player.records.totalTimePlayed;
   },
   condense() {
     if (!this.canCondense) return false;
@@ -405,6 +469,7 @@ export const Fragments = {
     player.fragments.amount = DC.D0;
     player.fragments.total = DC.D0;
     player.fragments.bestFragmentGain = DC.D0;
+    player.fragments.decayStarted = false;
     player.fragments.lastRecordGameTime = player.records.totalTimePlayed;
     if (!this.hasCondensateMilestone("preserveStabilizeDecay")) {
       this.stabilizeDecayDrain.fill = DC.D0;
@@ -471,11 +536,11 @@ export const Fragments = {
     // `realDiff` is a Decimal in the game loop. Keep the decay factor in Decimal space so simulated time never
     // stops mattering after an arbitrary duration cap.
     const elapsedSeconds = realDiff.div(1000);
+    if (elapsedSeconds.lte(0)) return;
     const afterDrain = this.amount.times(Decimal.pow(1 - this.drainRate, elapsedSeconds));
     const currentFraction = this.drainFraction(drain);
-    const nextFraction = elapsedSeconds.gte(1 / this.drainRate)
-      ? 1
-      : currentFraction + elapsedSeconds.toNumber() * this.drainRate;
+    const maxProgress = elapsedSeconds.times(this.drainFillRate).clampMax(1).toNumber();
+    const nextFraction = Math.min(currentFraction + maxProgress, 1);
     const maxFillForProgress = this.drainFillAtFraction(drain, nextFraction);
     const progressLimitedSpent = maxFillForProgress.minus(drain.fill).clampMin(0);
     const spent = Decimal.min(Decimal.min(this.amount.minus(afterDrain), remaining), progressLimitedSpent);
@@ -530,6 +595,7 @@ export const Fragments = {
     const gained = this.fragmentGain.times(realDiff).div(100000);
     player.fragments.amount = this.amount.add(gained);
     player.fragments.total = this.total.add(gained);
+    this.startDecayIfNeeded();
   },
   galaxyPower: {
     // Reserved for the Fragment Drain's future Galaxy-strength effect.

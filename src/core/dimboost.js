@@ -289,11 +289,37 @@ function maxBuyDimBoosts() {
     if (DimBoost.requirement.isSatisfied) softReset(1);
     return;
   }
+  if (EternityChallenge(5).isRunning &&
+      DimBoost.purchasedBoosts.add(1).eq(DimBoost.purchasedBoosts)) return;
   const req1 = DimBoost.bulkRequirement(1);
   if (!req1.isSatisfied) return;
   const req2 = DimBoost.bulkRequirement(2);
   if (!req2.isSatisfied) {
     softReset(1);
+    return;
+  }
+
+  if (EternityChallenge(5).isRunning) {
+    // Search the actual rounded requirement; the cubic inverse can have multiple real roots.
+    const start = DimBoost.purchasedBoosts;
+    if (start.gt(Number.MAX_SAFE_INTEGER) || !start.eq(start.floor())) return;
+    const maxBulk = Number.MAX_SAFE_INTEGER - start.toNumber();
+    if (maxBulk < 2) return;
+    let low = 2;
+    let high = Math.min(4, maxBulk);
+    if (!start.add(high).sub(start).eq(high)) return;
+    while (DimBoost.bulkRequirement(high).isSatisfied) {
+      low = high;
+      if (high === maxBulk) return;
+      high = Math.min(high * 2, maxBulk);
+      if (!start.add(high).sub(start).eq(high)) return;
+    }
+    while (high - low > 1) {
+      const mid = low + Math.floor((high - low) / 2);
+      if (DimBoost.bulkRequirement(mid).isSatisfied) low = mid;
+      else high = mid;
+    }
+    softReset(new Decimal(low));
     return;
   }
 
@@ -321,10 +347,6 @@ function maxBuyDimBoosts() {
   let calcBoosts;
   calcBoosts = ad.sub(amount).div(multiplierPerDB);
 
-
-  if (EternityChallenge(5).isRunning) {
-    calcBoosts = decimalCubicSolution(DC.D1, DC.D1.neg(), multiplierPerDB.add(2), ad.add(18).neg());
-  }
 
   calcBoosts = calcBoosts.add(NormalChallenge(12).isRunning ? 2 : 4);
   // Dimension boosts 1-4 dont use 8th dims, 1-2 dont use 6th dims, so add those extras afterwards.

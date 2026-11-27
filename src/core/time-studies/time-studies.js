@@ -65,6 +65,10 @@ export function buyStudiesUntil(id, ec = -1) {
   // Explicitly purchase 111 here if it's included and stop if applicable, as it isn't covered by logic in either split.
   if (id >= 111) studyArray.push(111);
 
+  // The 1xj studies use IDs in row 11 but branch from the Dimension paths, not from 111.
+  // Their normal purchase checks enforce the selected path and the EC unlock.
+  if (id > 111) studyArray.push(114, 113, 112);
+
   const secondPreferredWarningShown = showSecondPreferredWarning(currTree);
 
   if (id < 121) return studyArray;
@@ -114,6 +118,7 @@ export function buyStudiesUntil(id, ec = -1) {
     // Buy the second preferred dimension path if we have one
     if (TimeStudy.preferredPaths.dimension.path.length > 0) {
       studyArray.push(...TimeStudy.preferredPaths.dimension.studies);
+      studyArray.push(114, 113, 112);
       // We need to commit the dimension paths to the game state in order
       // to know if we should display the second preferred path warning.
       TimeStudyTree.commitToGameState(studyArray);

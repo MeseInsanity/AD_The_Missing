@@ -41,6 +41,7 @@ export default {
       currMode: 0,
       nextValue: 0,
       nextTime: 0,
+      hasPeakRate: false,
     };
   },
   computed: {
@@ -91,6 +92,16 @@ export default {
       return this.isActive && ["Infinity", "Eternity"].includes(this.autobuyer.name) && this.currMode !== 0;
     },
     extraInfo() {
+      if (this.autobuyer.name === "Infinity" &&
+          (this.currMode === AUTO_CRUNCH_MODE.LOG_PEAK_TIME || this.currMode === AUTO_CRUNCH_MODE.LOG_PEAK_RATIO)) {
+        if (!this.hasPeakRate) return "Waiting for a peak IP/min";
+        if (this.currMode === AUTO_CRUNCH_MODE.LOG_PEAK_TIME) {
+          return this.nextTime > 0
+            ? `If peak stays unchanged: ${TimeSpan.fromSeconds(new Decimal(this.nextTime)).toStringShort()}`
+            : "Peak wait complete";
+        }
+        return `Will trigger below ${format(this.nextValue, 2)} IP/min`;
+      }
       // This logic takes advantage of AUTO_CRUNCH_MODE and AUTO_ETERNITY_MODE being identical
       switch (this.currMode) {
         case AUTO_ETERNITY_MODE.TIME:
@@ -123,8 +134,14 @@ export default {
 
       this.currMode = autobuyer.mode;
       if (this.isShowingStateInfo) {
-        this.nextValue = new Decimal(autobuyer.highestPrevPrestige).times(autobuyer.xHighest);
-        this.nextTime = autobuyer.timeToNextTick;
+        if (autobuyer.name === "Infinity" && autobuyer.isLogPeakMode) {
+          this.hasPeakRate = autobuyer.peakLogRate.gt(0);
+          this.nextValue = autobuyer.peakLogRate.times(autobuyer.logPeakRatio);
+          this.nextTime = autobuyer.timeSinceLogPeakRemaining;
+        } else {
+          this.nextValue = new Decimal(autobuyer.highestPrevPrestige).times(autobuyer.xHighest);
+          this.nextTime = autobuyer.timeToNextTick;
+        }
       }
     },
     toggle() {

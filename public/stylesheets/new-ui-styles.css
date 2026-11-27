@@ -182,6 +182,7 @@ body.t-s12 {
 
 .o-tab-btn--fragment::after {
   border-left-color: #f3a0c8;
+  left: calc(100% - 0.1rem);
 }
 
 .tab-button.shop {

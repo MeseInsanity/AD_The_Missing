@@ -13,7 +13,9 @@ export class ECTimeStudyState extends TimeStudyState {
 
   purchase(auto) {
     if (GameEnd.creditsEverClosed) return false;
-    EternityChallenge(this.id).hasUnlocked = true;
+    if (this.isBought || this.hasRequiredStudy && this.allSecondaryRequirementsMet) {
+      EternityChallenge(this.id).hasUnlocked = true;
+    }
     const clickTime = Date.now();
 
     if (this.isBought && player.challenge.eternity.current === 0 && !auto) {
@@ -72,10 +74,14 @@ export class ECTimeStudyState extends TimeStudyState {
     if (player.challenge.eternity.unlocked !== 0) {
       return false;
     }
-    if (!this.config.requirement.some(s => TimeStudy(s).isBought)) {
+    if (!this.hasRequiredStudy) {
       return false;
     }
     return this.allSecondaryRequirementsMet;
+  }
+
+  get hasRequiredStudy() {
+    return this.config.requirement.some(s => TimeStudy(s).isBought);
   }
 
   /**

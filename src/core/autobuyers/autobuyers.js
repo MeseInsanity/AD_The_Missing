@@ -50,6 +50,12 @@ export const Autobuyer = {
   timeTheorem: new TimeTheoremAutobuyerState()
 };
 
+for (const event of [GAME_EVENT.GAME_LOAD, GAME_EVENT.BIG_CRUNCH_AFTER,
+  GAME_EVENT.ETERNITY_RESET_AFTER, GAME_EVENT.REALITY_RESET_AFTER]) {
+  EventHub.logic.on(event, () => Autobuyer.bigCrunch.resetLogPeak());
+}
+EventHub.logic.on(GAME_EVENT.GAME_TICK_AFTER, () => Autobuyer.bigCrunch.updateLogPeak());
+
 export const Autobuyers = (function() {
   const antimatterDimensions = Autobuyer.antimatterDimension.zeroIndexed;
   const infinityDimensions = Autobuyer.infinityDimension.zeroIndexed;

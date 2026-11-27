@@ -1,6 +1,55 @@
 import { UpgradeableAutobuyerState } from "./autobuyer";
 
 export class BigCrunchAutobuyerState extends UpgradeableAutobuyerState {
+  get isLogPeakMode() {
+    return this.mode === AUTO_CRUNCH_MODE.LOG_PEAK_TIME || this.mode === AUTO_CRUNCH_MODE.LOG_PEAK_RATIO;
+  }
+
+  get logPeakTime() { return this.data.logPeakTime ?? 10; }
+  set logPeakTime(value) { this.data.logPeakTime = Number.isFinite(value) ? Math.max(0, value) : 10; }
+  get logPeakRatio() { return this.data.logPeakRatio ?? 0.5; }
+  set logPeakRatio(value) {
+    this.data.logPeakRatio = Number.isFinite(value) ? Math.clamp(value, Number.MIN_VALUE, 1) : 0.5;
+  }
+
+  get currentLogRate() {
+    const minutes = Time.thisInfinityRealTime.totalMinutes;
+    if (!Player.canCrunch || minutes.lte(0)) return new Decimal(0);
+    const pending = gainedInfinityPoints();
+    return pending.lt(1) ? new Decimal(0) : pending.div(minutes);
+  }
+
+  get peakLogRate() { return this._peakLogRate ?? new Decimal(0); }
+
+  get timeSinceLogPeakRemaining() {
+    const elapsed = Time.thisInfinityRealTime.totalSeconds.toNumber() - (this._peakLogTime ?? 0);
+    return Math.max(0, this.logPeakTime - elapsed);
+  }
+
+  resetLogPeak() {
+    this._peakLogRate = new Decimal(0);
+    this._peakLogTime = 0;
+  }
+
+  updateLogPeak() {
+    if (this._offlineSimulation || !this.isLogPeakMode || !Achievement(117).isUnlocked) return;
+    const rate = this.currentLogRate;
+    if (rate.gt(this.peakLogRate)) {
+      this._peakLogRate = rate;
+      this._peakLogTime = Time.thisInfinityRealTime.totalSeconds.toNumber();
+    }
+  }
+
+  startLogPeakOffline() {
+    this._offlineSimulation = true;
+  }
+
+  finishLogPeakOffline() {
+    this._offlineSimulation = false;
+    this.resetLogPeak();
+    this.updateLogPeak();
+  }
+
   get data() {
     const data = player.auto.bigCrunch;
     if (this._lastData === data) return data;
@@ -122,6 +171,17 @@ export class BigCrunchAutobuyerState extends UpgradeableAutobuyerState {
   }
 
   get willInfinity() {
+    if (this.isLogPeakMode) {
+      if (this._offlineSimulation || !Achievement(117).isUnlocked || !player.break) {
+        return false;
+      }
+      this.updateLogPeak();
+      if (this.peakLogRate.lte(0)) return false;
+      if (this.mode === AUTO_CRUNCH_MODE.LOG_PEAK_TIME) {
+        return Time.thisInfinityRealTime.totalSeconds.toNumber() - this._peakLogTime >= this.logPeakTime;
+      }
+      return this.currentLogRate.lt(this.peakLogRate.times(this.logPeakRatio));
+    }
     if (!player.break || Player.isInAntimatterChallenge) return true;
 
     switch (this.mode) {
@@ -142,7 +202,7 @@ export class BigCrunchAutobuyerState extends UpgradeableAutobuyerState {
 
   reset() {
     super.reset();
-    if (EternityMilestone.bigCrunchModes.isReached) return;
+    if (EternityMilestone.bigCrunchModes.isReached || Achievement(117).isUnlocked && this.isLogPeakMode) return;
     this.mode = AUTO_CRUNCH_MODE.AMOUNT;
   }
 }

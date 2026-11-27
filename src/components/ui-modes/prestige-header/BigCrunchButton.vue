@@ -17,6 +17,9 @@ export default {
       headerTextColored: true,
       creditsClosed: false,
       showIPRate: false,
+      showLogRate: false,
+      currentLogRate: new Decimal(0),
+      peakLogRate: new Decimal(0),
     };
   },
   computed: {
@@ -88,6 +91,11 @@ export default {
       this.peakIPRate.copyFrom(player.records.thisInfinity.bestIPmin);
       this.peakIPRateVal.copyFrom(player.records.thisInfinity.bestIPminVal);
       this.showIPRate = !DimensionalDominoes.isBought;
+      this.showLogRate = Autobuyer.bigCrunch.isLogPeakMode && Achievement(117).isUnlocked;
+      if (this.showLogRate) {
+        this.currentLogRate.copyFrom(Autobuyer.bigCrunch.currentLogRate);
+        this.peakLogRate.copyFrom(Autobuyer.bigCrunch.peakLogRate);
+      }
     },
     switchToInfinity() {
       Tab.dimensions.infinity.show(true);
@@ -125,14 +133,14 @@ export default {
 
     <!-- Can Crunch -->
     <template v-else>
-      <div v-if="!showIPRate" />
+      <div v-if="!showIPRate && !showLogRate" />
       <b>
         Big Crunch for
         <span :style="amountStyle">{{ format(gainedIP, 2) }}</span>
         <span v-if="showIPRate"> IP</span>
         <span v-else> Infinity {{ pluralize("Point", gainedIP) }}</span>
       </b>
-      <template v-if="showIPRate">
+      <template v-if="showIPRate && !showLogRate">
         <br>
         Current: {{ format(currentIPRate, 2) }} IP/min
         <br>
@@ -140,7 +148,13 @@ export default {
         <br>
         at {{ format(peakIPRateVal, 2) }} IP
       </template>
-      <div v-else />
+      <div v-else-if="!showLogRate" />
+      <template v-if="showLogRate">
+        <br>
+        Current: {{ format(currentLogRate, 2) }} IP/min
+        <br>
+        Peak: {{ format(peakLogRate, 2) }} IP/min
+      </template>
     </template>
   </button>
 

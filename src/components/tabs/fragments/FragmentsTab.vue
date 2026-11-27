@@ -20,13 +20,22 @@ export default {
       stabilizeDecayTarget: new Decimal(),
       stabilizeDecayFraction: 0,
       stabilizeDecayMinimumProgress: 0,
+      drainFillRate: new Decimal(0.01),
       fragmentGainTransitionProgress: 0,
       replicantiChance: new Decimal(),
       decayedFragments: new Decimal(),
       effectiveFragmentAmount: new Decimal(),
       isFragmentEffectSoftcapped: false,
       isThirdFragmentEffectSoftcapped: false,
+      isSecondFragmentEffectSoftcapped: false,
+      firstSoftcapStart: new Decimal(),
+      secondSoftcapStart: new Decimal(),
       thirdSoftcapStart: new Decimal(),
+      firstSoftcapPower: 1,
+      secondSoftcapPower: 1,
+      thirdSoftcapEffectivePower: new Decimal(1),
+      thirdSoftcapStrength: 1,
+      hasThirdSoftcapStudy: false,
       milestoneTooltipLeft: "0px",
       infinityPowerMilestoneTooltipLeft: "0px",
       thirdDrainMilestoneTooltipLeft: "0px",
@@ -100,13 +109,28 @@ export default {
       this.stabilizeDecayTarget.copyFrom(Fragments.stabilizeDecayTarget);
       this.stabilizeDecayFraction = Fragments.stabilizeDecayFraction;
       this.stabilizeDecayMinimumProgress = Fragments.minimumDrainProgress();
+      this.drainFillRate.copyFrom(Fragments.drainFillRate);
       this.fragmentGainTransitionProgress = Fragments.fragmentYieldTranslationProgress;
       this.replicantiChance.copyFrom(Replicanti.chance);
       this.decayedFragments.copyFrom(Fragments.decayedAmount);
       this.effectiveFragmentAmount.copyFrom(Fragments.effectiveAmount);
       this.isFragmentEffectSoftcapped = Fragments.isEffectiveAmountSoftcapped;
       this.isThirdFragmentEffectSoftcapped = Fragments.isThirdSoftcapped;
-      this.thirdSoftcapStart.copyFrom(Fragments.thirdSoftcapStart);
+      this.isSecondFragmentEffectSoftcapped = Fragments.decayedAmount.gt(Fragments.effectiveAmountSoftcapTransition);
+      if (this.isFragmentEffectSoftcapped) {
+        this.firstSoftcapStart.copyFrom(Fragments.effectiveAmountSoftcapStart);
+        this.secondSoftcapStart.copyFrom(Fragments.effectiveAmountSoftcapTransition);
+        this.firstSoftcapPower = Fragments.firstSoftcapPower;
+        this.secondSoftcapPower = Fragments.secondSoftcapPower;
+      }
+      if (this.isThirdFragmentEffectSoftcapped) {
+        this.thirdSoftcapStart.copyFrom(Fragments.thirdSoftcapStartBeforeSoftcaps);
+        const beforeThird = Fragments.effectiveAmountBeforeThirdSoftcap;
+        this.hasThirdSoftcapStudy = TimeStudy(156).isBought;
+        this.thirdSoftcapStrength = Fragments.thirdSoftcapStrength(beforeThird);
+        this.thirdSoftcapEffectivePower.copyFrom(beforeThird.gt(1)
+          ? this.effectiveFragmentAmount.log10().div(beforeThird.log10()) : DC.D1);
+      }
       this.isStabilizeDecayActive = Fragments.isStabilizeDecayActive;
       this.isStabilizeDecayWaiting = this.isStabilizeDecayActive &&
         !Fragments.canDrainProgress(Fragments.stabilizeDecayDrain);
@@ -215,7 +239,7 @@ export default {
     },
     thirdDrainMilestoneTooltipText(requirement) {
       if (requirement === 0.65) {
-        return "After Eternity, gain Banked Infinities equal to Drain progress divided by 20.";
+        return "After Eternity, gain Banked Infinities based on Drain progress, improved by Condensate Milestones.";
       }
       if (requirement === 0.25) return "Make the Eternity Point formula divisor better: 2880 → 2850.";
       return "You gain 1% of your Infinity Points gained on crunch each second.";
@@ -334,14 +358,32 @@ export default {
       Fragment efficiency: <span class="c-fragments-tab__value">{{ decayText }}</span>
       <template v-if="isFragmentEffectSoftcapped">
         <br>
-        Fragment Replicanti factor:
-        <span class="c-fragments-tab__value">×{{ format(effectiveFragmentAmount, 2) }}</span>
-        <br>
-        Softcapped from <span class="c-fragments-tab__value">×{{ format(decayedFragments, 2) }}</span>
-        <template v-if="isThirdFragmentEffectSoftcapped">
-          <br>
-          Third Softcap begins at <span class="c-fragments-tab__value">×{{ format(thirdSoftcapStart, 2) }}</span>
+        Your Fragments <i>would</i> provide a Replicanti factor of
+        <span class="c-fragments-tab__value">×{{ format(decayedFragments, 2) }}</span>... but they cannot.
+        <div class="c-fragments-tab__softcap-description">
+          Fragments fill the multiverse. Beyond <span class="c-fragments-tab__value">×{{ format(firstSoftcapStart, 2) }}</span>,
+          the Fragment factor's growth is raised to <span class="c-fragments-tab__value">^{{ format(firstSoftcapPower, 3, 3) }}</span>.
+        </div>
+        <template v-if="isSecondFragmentEffectSoftcapped">
+          <div class="c-fragments-tab__softcap-description">
+            Fragments overflow the multiverse. Beyond <span class="c-fragments-tab__value">×{{ format(secondSoftcapStart, 2) }}</span>,
+            the Fragment factor's growth is raised to <span class="c-fragments-tab__value">^{{ format(secondSoftcapPower, 3, 3) }}</span> instead.
+          </div>
         </template>
+        <template v-if="isThirdFragmentEffectSoftcapped">
+          <div class="c-fragments-tab__softcap-description">
+            Fragments crack under their own abundance. Beyond <span class="c-fragments-tab__value">×{{ format(thirdSoftcapStart, 2) }}</span>,
+            their growth is further compressed logarithmically.
+            <br>
+            Currently, this additional Softcap effectively raises the factor to
+            <span class="c-fragments-tab__value">^{{ format(thirdSoftcapEffectivePower, 4, 4) }}</span>.
+            <template v-if="hasThirdSoftcapStudy">
+              <br>
+              Remaining third Softcap strength: <span class="c-fragments-tab__value">{{ formatPercents(thirdSoftcapStrength, 2) }}</span>.
+            </template>
+          </div>
+        </template>
+        Your final Replicanti factor is <span class="c-fragments-tab__value">×{{ format(effectiveFragmentAmount, 2) }}</span>.
       </template>
       <br>
       Your best Fragment gain is <span class="c-fragments-tab__value">{{ format(bestFragmentGain, 2) }}</span>.
@@ -349,7 +391,8 @@ export default {
     <div class="c-fragment-drain-group">
       <div class="c-fragment-drain__description">
         Only one Drain can be active at a time; switching preserves deposited progress.
-        Drains up to 1% of current Fragments and fills up to 1% each second.
+        Drains up to 1% of current Fragments and fills up to
+        {{ formatPercents(drainFillRate, 1) }} each second.
         <span v-if="stabilizeDecayFraction >= drainMilestones[0].requirement">
           Drains wait until progress reaches
           {{ formatPercents(stabilizeDecayMinimumProgress, 5) }}/s.
@@ -630,6 +673,10 @@ export default {
 .c-fragments-tab__value {
   color: #f3a0c8;
   font-size: 2.2rem;
+}
+
+.c-fragments-tab__softcap-description {
+  font-size: 1.2rem;
 }
 
 
