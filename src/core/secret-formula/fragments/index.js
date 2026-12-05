@@ -138,7 +138,7 @@ export const Fragments = {
     return this.condensateRepeatMilestoneLevel("rgScalingStart").times(this.firstJLevelMultiplier);
   },
   get galacticThresholdJMultiplier() {
-    return DC.D1.add(this.galacticThresholdJLevel.times(0.03));
+    return Decimal.pow(2, DC.D1.sub(Decimal.pow(0.96, this.galacticThresholdJLevel)));
   },
   get refinedTranslationJLevel() {
     if (!TimeStudy(113).isBought) return DC.D0;
