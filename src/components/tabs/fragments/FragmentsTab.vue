@@ -34,7 +34,8 @@ export default {
       firstSoftcapPower: 1,
       secondSoftcapPower: 1,
       thirdSoftcapEffectivePower: new Decimal(1),
-      thirdSoftcapStrength: 1,
+      thirdSoftcapRelief: 0,
+      thirdSoftcapBonus: new Decimal(1),
       hasThirdSoftcapStudy: false,
       milestoneTooltipLeft: "0px",
       infinityPowerMilestoneTooltipLeft: "0px",
@@ -127,7 +128,8 @@ export default {
         this.thirdSoftcapStart.copyFrom(Fragments.thirdSoftcapStartBeforeSoftcaps);
         const beforeThird = Fragments.effectiveAmountBeforeThirdSoftcap;
         this.hasThirdSoftcapStudy = TimeStudy(156).isBought;
-        this.thirdSoftcapStrength = Fragments.thirdSoftcapStrength(beforeThird);
+        this.thirdSoftcapRelief = Fragments.thirdSoftcapRelief(beforeThird);
+        this.thirdSoftcapBonus.copyFrom(Decimal.pow(2, Fragments.thirdSoftcapReliefOffset(beforeThird)));
         this.thirdSoftcapEffectivePower.copyFrom(beforeThird.gt(1)
           ? this.effectiveFragmentAmount.log10().div(beforeThird.log10()) : DC.D1);
       }
@@ -379,7 +381,8 @@ export default {
             <span class="c-fragments-tab__value">^{{ format(thirdSoftcapEffectivePower, 4, 4) }}</span>.
             <template v-if="hasThirdSoftcapStudy">
               <br>
-              Remaining third Softcap strength: <span class="c-fragments-tab__value">{{ formatPercents(thirdSoftcapStrength, 2) }}</span>.
+              Current slope relief: <span class="c-fragments-tab__value">{{ formatPercents(thirdSoftcapRelief, 2) }}</span>;
+              accumulated advantage over baseline: <span class="c-fragments-tab__value">×{{ format(thirdSoftcapBonus, 2) }}</span>.
             </template>
           </div>
         </template>

@@ -537,7 +537,7 @@ export const normalTimeStudies = [
     cost: new Decimal(35),
     requirement: [151, () => jStudyUnlocked(156, 9)],
     reqType: TS_REQUIREMENT_TYPE.ALL,
-    description: "21j and 22j weaken the third Fragment softcap, fading with distance; 23j delays its start",
+    description: "21j and 22j ease third Fragment softcap growth until its input reaches start²; 23j delays the start",
     effect: 1,
     hideEffect: true
   },

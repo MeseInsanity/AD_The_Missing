@@ -13,6 +13,36 @@ const CONDENSATE_SOFTCAP_POWER = 0.75;
 const CONDENSATE_SOFTCAP_SCALING = 1;
 const CONDENSATE_SOFTCAP_THRESHOLDS = [256, 512, 1024];
 
+// Integral of the extra slope, in log2 units. m and z are bounded by the third softcap start.
+export function thirdSoftcapReliefOffset(m, z, active, passive) {
+  if (m <= 0 || (!active && !passive)) return 0;
+  const a = active ? 0.75 : 0;
+  const b = passive ? 0.5 : 0;
+  const k = Math.LN2;
+  const ratio = m / z;
+  let j1;
+  let j2;
+  if (k * m < 0.5) {
+    // Expand ku/(1+ku) near zero to avoid subtracting nearly equal logarithms.
+    j1 = 0;
+    j2 = 0;
+    let term = k * m * m;
+    for (let n = 0; n < 40; n++) {
+      j1 += term * (1 / (n + 2) - ratio / (n + 3));
+      j2 += term * (1 / (n + 2) - 2 * ratio / (n + 3) + ratio * ratio / (n + 4));
+      term *= -k * m;
+    }
+  } else {
+    const log = Math.log1p(k * m);
+    const i0 = m - log / k;
+    const i1 = m * m / 2 - m / k + log / (k * k);
+    const i2 = m * m * m / 3 - m * m / (2 * k) + m / (k * k) - log / (k * k * k);
+    j1 = i0 - i1 / z;
+    j2 = i0 - 2 * i1 / z + i2 / (z * z);
+  }
+  return Math.max(0, (a + b) * j1 - a * b * j2);
+}
+
 export function condensateGainSoftcapLog2(rawLog, power = CONDENSATE_SOFTCAP_POWER,
   scaling = CONDENSATE_SOFTCAP_SCALING) {
   let result = rawLog.clampMax(CONDENSATE_SOFTCAP_THRESHOLDS[0]);
@@ -328,17 +358,21 @@ export const Fragments = {
     const compressedOverflow = overflow.times(Math.LN2).add(1).log2();
     const baseExponent = startExponent.add(compressedOverflow);
     if (!TimeStudy(156).isBought) return Decimal.pow(2, baseExponent);
-    // Interpolate logarithms so the reduction in the effective exponent is scaled by the 2xj strength.
-    const strength = this.thirdSoftcapStrength(amount);
-    return Decimal.pow(2, baseExponent.times(strength).add(amount.log2().times(1 - strength)));
+    return Decimal.pow(2, baseExponent.add(this.thirdSoftcapReliefOffset(amount)));
   },
-  thirdSoftcapStrength(amount) {
-    if (!TimeStudy(156).isBought) return 1;
-    const ratio = amount.clampMin(1).log2().div(this.thirdSoftcapStartExponent).clampMin(1);
-    const progress = span => ratio.sub(1).div(span).clamp(0, 1).toNumber();
-    const active = TimeStudy(152).isBought ? 0.25 + 0.75 * progress(3) : 1;
-    const passive = TimeStudy(153).isBought ? 0.5 + 0.5 * progress(7) : 1;
-    return active * passive;
+  thirdSoftcapRelief(amount) {
+    if (!TimeStudy(156).isBought) return 0;
+    const distance = amount.clampMin(1).log2().sub(this.thirdSoftcapStartExponent).clampMin(0);
+    const remaining = 1 - distance.div(this.thirdSoftcapStartExponent).clamp(0, 1).toNumber();
+    const active = TimeStudy(152).isBought ? 0.75 * remaining : 0;
+    const passive = TimeStudy(153).isBought ? 0.5 * remaining : 0;
+    return 1 - (1 - active) * (1 - passive);
+  },
+  thirdSoftcapReliefOffset(amount) {
+    if (!TimeStudy(156).isBought) return 0;
+    const z = this.thirdSoftcapStartExponent.toNumber();
+    const m = amount.clampMin(1).log2().sub(z).clamp(0, z).toNumber();
+    return thirdSoftcapReliefOffset(m, z, TimeStudy(152).isBought, TimeStudy(153).isBought);
   },
   get thirdSoftcapStartExponent() {
     const delayMultiplier = TimeStudy(156).isBought ? TimeStudy(154).effectOrDefault(1) : 1;
