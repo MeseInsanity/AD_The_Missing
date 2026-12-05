@@ -797,7 +797,10 @@ export const normalAchievements = [
     checkRequirement: () => false,
     checkEvent: GAME_EVENT.ACHIEVEMENT_EVENT_OTHER,
     reward: "AD1-7 are empowered by AD8 purchases.",
-    effect: () => AntimatterDimension(8).bought.sqrt().div(1000).add(1),
+    effect: () => {
+      const bought = AntimatterDimension(8).bought;
+      return bought.lte(1e6) ? bought.sqrt().div(1000).add(1) : bought.div(1e6).log10().add(2);
+    },
     formatEffect: value => `^${format(value, 3, 3)}`
   },
   {
