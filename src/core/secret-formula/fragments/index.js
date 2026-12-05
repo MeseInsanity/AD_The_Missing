@@ -149,7 +149,7 @@ export const Fragments = {
     return this.condensateRepeatMilestoneLevel("condensationFormula").times(this.firstJLevelMultiplier);
   },
   get infinityConversionJMultiplier() {
-    return Decimal.pow(1.01, this.refinedTranslationJLevel);
+    return new Decimal(15).sub(Decimal.exp(this.refinedTranslationJLevel.times(-0.0087)).times(8)).div(7);
   },
   get freeTickspeedJReduction() {
     const level = this.condensationTheoryJLevel;
