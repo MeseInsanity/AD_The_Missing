@@ -6,8 +6,8 @@ export function refinedTranslationExponent(level) {
 }
 
 export function galacticThresholdDelay(level) {
-  const triangular = level.times(level.add(1)).div(2);
-  return triangular.times(triangular);
+  // Finite levels approach 120 without reaching it, even when Decimal rounds the ratio.
+  return level.times(120).div(level.add(15)).floor().clampMax(119);
 }
 
 export const condensateRepeatMilestones = [
