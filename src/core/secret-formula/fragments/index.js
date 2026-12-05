@@ -100,10 +100,12 @@ export const Fragments = {
   get condensateGain() {
     if (!this.canCondense) return DC.D0;
     const rawLog = this.amount.log2().sub(8192).div(this.condensateDivisor).clampMin(0);
-    return Decimal.pow(2, condensateGainSoftcapLog2(rawLog));
+    const level = this.condensateRepeatMilestoneLevel("condensationFormula");
+    return Decimal.pow(2, condensateGainSoftcapLog2(rawLog))
+      .times(Decimal.pow(1.5, level.sub(16).clampMin(0)));
   },
   get condensateDivisor() {
-    const level = this.condensateRepeatMilestoneLevel("condensationFormula").clampMax(31);
+    const level = this.condensateRepeatMilestoneLevel("condensationFormula").clampMax(16);
     return new Decimal(2048).sub(level.times(64));
   },
   condensateRepeatMilestoneLevel(id) {
@@ -466,6 +468,7 @@ export const Fragments = {
     player.fragments.thirdDrainUnlocked = true;
     Currency.condensate.add(gained);
     player.fragments.condensate.total = this.totalCondensate.add(gained);
+    Replicanti.amount = DC.D1;
     player.fragments.amount = DC.D0;
     player.fragments.total = DC.D0;
     player.fragments.bestFragmentGain = DC.D0;

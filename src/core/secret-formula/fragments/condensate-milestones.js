@@ -26,9 +26,9 @@ export const condensateRepeatMilestones = [
     startsAtOne: true,
     title: "Condensation Theory",
     description: level => {
-      // The divisor stops at 64, so this is always safe to render as a Number.
-      const reduction = level.clampMax(31).times(64).toNumber();
-      return `Condensate divisor: /${formatInt(2048 - reduction)}.`;
+      const reduction = level.clampMax(16).times(64).toNumber();
+      const multiplier = Decimal.pow(1.5, level.sub(16).clampMin(0));
+      return `Condensate divisor: /${formatInt(2048 - reduction)}; gain ×${format(multiplier, 2, 2)} after softcaps.`;
     }
   },
   {

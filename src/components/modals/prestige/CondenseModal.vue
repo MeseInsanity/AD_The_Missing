@@ -67,6 +67,8 @@ export default {
     <div class="c-modal-message__text">
       This resets {{ format(fragmentAmount, 2, 2) }} current Fragments, total Fragments, and best Fragment gain.
       <br>
+      Replicanti resets to 1; Replicanti Galaxies are kept.
+      <br>
       {{ drainLossText }}
     </div>
   </ModalWrapperChoice>
