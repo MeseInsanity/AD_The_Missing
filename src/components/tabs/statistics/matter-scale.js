@@ -1,8 +1,11 @@
 import { DC } from "@/core/constants";
 
-function roundAndStr(decimal, amnt = 4) {
-  return decimal.toString().substring(0, amnt + Math.ceil(decimal.log10().toNumber()));
-}
+const DIGITS_PER_SECOND = 3;
+const LIFESPAN_SECONDS = 2437102080;
+const UNIVERSE_AGE_SECONDS = 13.8e9 * 365.25 * 86400;
+const LIFESPAN_THRESHOLD = Decimal.pow10(LIFESPAN_SECONDS * DIGITS_PER_SECOND);
+// Begin the universe comparison at about 0.077% of its age, avoiding a rounded zero.
+const UNIVERSE_AGE_THRESHOLD = Decimal.pow10(1e15);
 export const MatterScale = {
   proton: new Decimal("2.82e-45"),
 
@@ -13,22 +16,22 @@ export const MatterScale = {
         `You have alot of antimatter`
       ];
     }
-    if (matter.gt(DC.E1_5E12)) {
+    if (matter.gt(UNIVERSE_AGE_THRESHOLD)) {
       return [
-        `It would take ${roundAndStr(matter.log10().div(2437102080 * 3))}%`,
-        "of the current age of the Universe to write out your antimatter count"
+        `It would take ${format(matter.log10().div(DIGITS_PER_SECOND * UNIVERSE_AGE_SECONDS).times(100), 3, 3)}%`,
+        "of the current age of the Universe (about 13.8 billion years) to write out your antimatter count"
       ];
     }
-    if (matter.gt(new Decimal("1e7200000000"))) {
+    if (matter.gt(LIFESPAN_THRESHOLD)) {
       return [
         `If you wrote ${formatInt(3)} numbers a second, it would take you`,
         // eslint-disable-next-line max-len
-        `${roundAndStr(matter.log10().div(2437102080 * 3))} average American lifespans to write down your antimatter amount.`
+        `${format(matter.log10().div(LIFESPAN_SECONDS * DIGITS_PER_SECOND), 3, 3)} average American lifespans to write down your antimatter amount.`
       ];
     }
     if (matter.gt(DC.E1E7)) {
       return [
-        `It would take ${roundAndStr(matter.log10().div(2437102080 * 3))}%`,
+        `It would take ${format(matter.log10().div(LIFESPAN_SECONDS * DIGITS_PER_SECOND).times(100), 3, 3)}%`,
         " of the average American lifespan to write out your antimatter count"
       ];
     }
