@@ -150,19 +150,21 @@ export const eternityChallenges = [
   {
     id: 10,
     description: () => {
-      let description = `Time Dimensions and Infinity Dimensions are disabled. You gain an immense boost from
-        Infinities to Antimatter Dimensions (Infinities${formatPow(950)}). ${specialInfinityGlyphDisabledEffectText()}`;
+      let description = `Time Dimensions and Infinity Dimensions are disabled. Infinities multiply Antimatter
+        Dimensions. ${specialInfinityGlyphDisabledEffectText()}`;
       EternityChallenge(10).applyEffect(v => description += ` Currently: ${formatX(v, 2, 1)}`);
       return description;
     },
-    goal: DC.E3000,
+    goal: new Decimal("1e3250"),
     pelleGoal: DC.E3200,
-    goalIncrease: DC.E300,
-    effect: () => Decimal.pow(Fragments.infinityErosionCount, 950).clampMin(1).pow(TimeStudy(31).effectOrDefault(1)),
+    goalIncrease: new Decimal("1e850"),
+    pelleGoalIncrease: DC.E300,
+    effect: () => Fragments.infinityErosionCount.clampMin(1).pow(TimeStudy(31).effectOrDefault(1)),
     reward: {
       description: "Time Dimension multiplier based on Infinities",
       effect: completions => {
-        const mult = Fragments.infinityErosionCount.times(2.783e-6).pow(0.4 + 0.1 * completions).clampMin(1);
+        const exponent = completions === 0 ? 0.02 : 0.04 + 0.02 * (completions - 1);
+        const mult = Fragments.infinityErosionCount.times(2.783e-6).pow(exponent).clampMin(1);
         return mult.powEffectOf(TimeStudy(31));
       },
       formatEffect: value => {

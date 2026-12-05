@@ -152,7 +152,9 @@ export const Fragments = {
   get infinityErosionCount() {
     const infinities = Currency.infinitiesTotal.value;
     if (!TimeStudy(31).canBeApplied || !this.hasCondensateMilestone("infinityErosion")) return infinities;
-    return infinities.pow(this.condensateAmount.max(1).log10().max(1));
+    const exponent = this.condensateAmount.max(1).log10().max(1);
+    const effectiveExponent = exponent.lte(16) ? exponent : exponent.div(16).log10().times(10).add(16);
+    return infinities.pow(effectiveExponent);
   },
   get paceErosionMultiplier() {
     return 1 + this.totalDrainProgress / 6;

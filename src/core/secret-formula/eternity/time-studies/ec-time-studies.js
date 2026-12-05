@@ -117,7 +117,7 @@ export const ecTimeStudies = [
     secondary: {
       resource: "total Time Theorems",
       current: () => Currency.timeTheorems.max,
-      required: completions => new Decimal(800 + 600 * completions),
+      required: completions => new Decimal(750 + 300 * completions),
       formatValue: formatInt
     }
   },
