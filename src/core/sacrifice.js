@@ -122,10 +122,23 @@ export class Sacrifice {
     return this.totalBoostFor(player.sacrificed);
   }
 
-  static reflowFactor(rate) {
+  static get reflowInput() {
+    return this.totalBoost.div(DC.E10).clampMin(1);
+  }
+
+  static get softcappedReflowInput() {
+    const input = this.reflowInput;
+    if (input.gt("1e100000")) {
+      const logInput = input.log10().min(1e15);
+      const logOutput = logInput.sub(100000).times((1e9 - 100000) / (1e15 - 100000)).add(100000);
+      return Decimal.pow(10, logOutput);
+    }
+    return input;
+  }
+
+  static reflowFactor(rate, capInput = false) {
     if (rate.eq(0)) return DC.D1;
-    const transferablePower = this.totalBoost.div(DC.E10).clampMin(1);
-    return transferablePower.pow(rate);
+    return (capInput ? this.softcappedReflowInput : this.reflowInput).pow(rate);
   }
 
   static get reflowDrainMultiplier() {
@@ -144,8 +157,8 @@ export class Sacrifice {
     if (!upgrade.isBought) return DC.D1;
     const configRate = upgrade.config.id4ReflowRate;
     const rate = typeof configRate === "function" ? configRate() : (configRate ?? DC.D0);
-    if (tier === 4) return this.reflowFactor(hasStudy ? rate.times(0.9) : rate);
-    if (tier === 8 && hasStudy) return this.reflowFactor(rate.times(0.2));
+    if (tier === 4) return this.reflowFactor(hasStudy ? rate.times(0.9) : rate, true);
+    if (tier === 8 && hasStudy) return this.reflowFactor(rate.times(0.2), true);
     return DC.D1;
   }
 }

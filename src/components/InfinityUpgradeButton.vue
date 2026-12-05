@@ -43,7 +43,9 @@ export default {
       displayName: "",
       isForbiddenGalaxyName: false,
       hasAfterEU: false,
-      afterEUText: ""
+      afterEUText: "",
+      reflowInput: new Decimal(1),
+      reflowID4Effect: new Decimal(1)
     };
   },
   computed: {
@@ -71,7 +73,7 @@ export default {
       if (this.displayedUpgrade.id === "criticalIdleIncome" && this.displayedUpgrade.isBought) {
         return this.upgrade.config;
       }
-      if (this.isAfterEternityUpgradeBought && this.config.baseEffect) {
+      if (this.isAfterEternityUpgradeBought && this.config.baseEffect && this.displayedUpgrade.id !== "bestIPminAmp") {
         return { ...this.config, effect: this.config.baseEffect, cap: this.config.baseCap ?? this.config.cap };
       }
       return this.config;
@@ -92,6 +94,7 @@ export default {
           (this.showingCharged || this.shiftDown),
         "o-infinity-upgrade-btn--charged": this.isCharged,
         "o-infinity-upgrade-btn--critical-idle-income": this.displayedUpgrade.id === "criticalIdleIncome",
+        "o-infinity-upgrade-btn--power-partition": this.displayedUpgrade.id === "bestIPminAmp",
         "o-pelle-disabled-pointer": this.isUseless
       };
     },
@@ -106,6 +109,10 @@ export default {
       // seems more likely to be read).
       const upgrade = this.displayedUpgrade;
       this.isBought = upgrade.isBought || upgrade.isCapped;
+      if (upgrade.id === "bestIPminAmp") {
+        this.reflowInput.copyFrom(Sacrifice.softcappedReflowInput);
+        this.reflowID4Effect.copyFrom(Sacrifice.reflowMultiplierFor(4));
+      }
       this.chargePossible = Ra.unlocks.chargedInfinityUpgrades.canBeApplied &&
         upgrade.hasChargeEffect && !Pelle.isDoomed;
       this.canBeBought = upgrade.canBeBought;
@@ -182,15 +189,21 @@ export default {
         {{ challengeTimeString }}
       </span>
       <EffectDisplay
-        v-if="!isDisabled && !effectConfig.hideEffect"
+        v-if="!isDisabled && !effectConfig.hideEffect && displayedUpgrade.id !== 'bestIPminAmp'"
         br
         :config="effectConfig"
       />
+      <template v-if="displayedUpgrade.id === 'bestIPminAmp'">
+        <br>
+        Input: {{ formatX(reflowInput, 2, 2) }}
+        <br>
+        Current Effect: {{ formatX(reflowID4Effect, 2, 2) }}
+      </template>
       <template v-if="!isDisabled && isImprovedByTS31">
         <br>
         After TS31: {{ formatX(ts31Effect, 2, 2) }}
       </template>
-      <template v-if="hasAfterEU">
+      <template v-if="hasAfterEU && displayedUpgrade.id !== 'bestIPminAmp'">
         <br>
         After EU: {{ afterEUText }}
       </template>
@@ -214,6 +227,14 @@ export default {
 <style scoped>
 .o-infinity-upgrade-btn {
   position: relative;
+}
+
+.o-infinity-upgrade-btn--power-partition {
+  height: auto;
+  min-height: 9rem;
+  max-width: calc(100vw - 2rem);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .o-infinity-upgrade-btn.c-break-infinity-upgrade-grid__cell--standard {

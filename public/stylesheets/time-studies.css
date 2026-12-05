@@ -128,6 +128,15 @@
   padding-left: 0.5rem;
 }
 
+/* TS72's description and two changing multipliers need more room than the fixed study height. */
+.o-time-study--reflow {
+  width: min(18rem, calc(100vw - 2rem));
+  height: auto;
+  min-height: 10rem;
+  overflow-wrap: anywhere;
+  z-index: 2;
+}
+
 .o-time-study-normal--available {
   color: var(--color-eternity);
   border-color: var(--color-eternity);

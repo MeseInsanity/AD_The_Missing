@@ -56,6 +56,7 @@ export default {
         "c-pelle-useless--unavailable": this.isUseless && !this.isAvailableForPurchase && !this.isBought,
         "c-pelle-useless-available": this.isUseless && !this.isAvailableForPurchase && !this.isBought,
         "o-time-study--small": this.setup.isSmall,
+        "o-time-study--reflow": this.study.type === TIME_STUDY_TYPE.NORMAL && this.study.id === 72,
         "o-time-study--hidden": this.study.config.hiddenInTree,
         "o-time-study--unavailable": !this.isAvailableForPurchase && !this.isBought && !this.isUseless,
         "o-time-study--available": this.isAvailableForPurchase && !this.isBought,

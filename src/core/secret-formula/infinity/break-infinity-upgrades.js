@@ -212,8 +212,9 @@ export const breakInfinityUpgrades = {
     id: "bestIPminAmp",
     cost: DC.E20,
     name: "Power Partition",
-    description: "Divert Sacrifice power above ×1e10 from AD8 to ID4",
-    // The accepted reflow moves equal logarithmic strength from AD8 to ID4.
+    description: "Divert Sacrifice above ×1e10 from AD8 to ID4.\n" +
+      "ID input softcaps above 1e100000.",
+    // The base rates match; the reflow input can be softened independently of the AD8 drain.
     sacrificeDrainRate: powerPartitionRate,
     id4ReflowRate: powerPartitionRate,
     effect: powerPartitionRate,
