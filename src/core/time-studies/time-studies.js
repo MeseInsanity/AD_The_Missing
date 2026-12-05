@@ -142,6 +142,8 @@ export function buyStudiesUntil(id, ec = -1) {
 }
 
 export function respecTimeStudies(auto) {
+  // Refunds change unspent TT, but must not count as newly earned TT.
+  const totalTheorems = Currency.timeTheorems.max;
   for (const study of TimeStudy.boughtNormalTS()) {
     study.refund();
   }
@@ -153,6 +155,7 @@ export function respecTimeStudies(auto) {
     ecStudy.refund();
     player.challenge.eternity.unlocked = 0;
   }
+  player.timestudy.maxTheorem = totalTheorems;
   if (!auto) {
     Tab.eternity.studies.show();
   }
