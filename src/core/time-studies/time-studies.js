@@ -105,7 +105,7 @@ export function buyStudiesUntil(id, ec = -1) {
   }
 
   // First we buy up to 201 so we can buy the second preferred path if needed
-  studyArray.push(...range(151, Math.min(id, 201)));
+  studyArray.push(...range(151, Math.min(id, 201)).filter(study => !TimeStudy(study)?.config.hiddenInTree));
   if (id < 201) return studyArray;
 
   // If we want to buy EC11 or EC12 we don't want 201 unless we have the EC study requirement perk

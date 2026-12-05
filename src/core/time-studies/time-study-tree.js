@@ -221,9 +221,10 @@ export class TimeStudyTree {
 
     // Because the player data may not reflect the state of the TimeStudyTree object's purchasedStudies,
     // we have to do all the checks here with purchasedStudies. study.isBought and similar functions cannot be used.
-    const check = req => (typeof req === "number"
-      ? this.purchasedStudies.includes(TimeStudy(req))
-      : req());
+    const check = req => {
+      if (Array.isArray(req)) return req.some(check);
+      return typeof req === "number" ? this.purchasedStudies.includes(TimeStudy(req)) : req();
+    };
     const config = study.config;
     let reqSatisfied;
     switch (config.reqType) {

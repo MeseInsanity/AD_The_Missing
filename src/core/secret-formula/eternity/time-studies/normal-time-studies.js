@@ -30,7 +30,7 @@ const passiveIPMult = () => {
  *  @property {Number} id                   Numerical ID shown for each time study in code and in-game
  *  @property {Number} cost                 Amount of available time theorems required to purchase
  *  @property {Number} STcost               Amount of available space theorems required to purchase if needed
- *  @property {Object[]} requirement   Array of Numbers or functions which are checked to determine purchasability
+ *  @property {Object[]} requirement   Numbers, functions, or arrays where any entry satisfies the requirement
  *  @property {Number} reqType              Number specified by enum in TS_REQUIREMENT_TYPE for requirement behavior
  *  @property {Number[]} requiresST    Array of Numbers indicating which other studies will cause this particular
  *    study to also cost space theorems - in all cases this applies if ANY in the array are bought
@@ -604,7 +604,7 @@ export const normalTimeStudies = [
   {
     id: 191,
     cost: new Decimal(400),
-    requirement: [() => EternityChallenge(10).completions > 0],
+    requirement: [[171, 172, 173], () => EternityChallenge(10).completions > 0],
     reqType: TS_REQUIREMENT_TYPE.ALL,
     description: () => `After Eternity you permanently keep ${formatPercents(0.05)}
     of your Infinities as Banked Infinities`,
@@ -613,7 +613,7 @@ export const normalTimeStudies = [
   {
     id: 192,
     cost: new Decimal(730),
-    requirement: [() => EternityChallenge(10).completions > 0, () => !Enslaved.isRunning],
+    requirement: [[171, 172, 173], () => EternityChallenge(10).completions > 0, () => !Enslaved.isRunning],
     reqType: TS_REQUIREMENT_TYPE.ALL,
     description: () => (Enslaved.isRunning
       ? "There is not enough space in this Reality"
@@ -622,7 +622,7 @@ export const normalTimeStudies = [
   {
     id: 193,
     cost: new Decimal(300),
-    requirement: [() => EternityChallenge(10).completions > 0],
+    requirement: [[171, 172, 173], () => EternityChallenge(10).completions > 0],
     reqType: TS_REQUIREMENT_TYPE.ALL,
     description: "Antimatter Dimension multiplier based on Eternities",
     effect: () => (DC.E13000.pow(Currency.eternities.value.div(1e6).clampMax(1))),

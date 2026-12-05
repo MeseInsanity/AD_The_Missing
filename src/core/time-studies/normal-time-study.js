@@ -51,9 +51,10 @@ export class NormalTimeStudyState extends TimeStudyState {
   }
 
   checkRequirement() {
-    const check = req => (typeof req === "number"
-      ? TimeStudy(req).isBought
-      : req());
+    const check = req => {
+      if (Array.isArray(req)) return req.some(check);
+      return typeof req === "number" ? TimeStudy(req).isBought : req();
+    };
     const currTree = GameCache.currentStudyTree.value;
     switch (this.config.reqType) {
       case TS_REQUIREMENT_TYPE.AT_LEAST_ONE:
